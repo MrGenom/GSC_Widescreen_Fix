@@ -1,9 +1,9 @@
 # Dev helper: scripted test run of the game. Results go to files so they can be read afterwards:
 #   cache\<tag>.log, cache\shots\<name>.png, cache\<tag>.done (written last).
 #   runner.ps1 -Tag t1 -Steps "launch 115200; wait 14; key 27; wait 3; shot menu; info; stop"
-param([string]$Steps, [string]$Tag = "run")
+param([string]$Steps, [string]$Tag = "run", [string]$Root = "")      # -Root: game folder (default: the one this package sits in)
 $ErrorActionPreference = 'Continue'
-$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$root = if ($Root) { $Root.TrimEnd('\') } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $cache = Join-Path (Split-Path -Parent $PSScriptRoot) 'cache'
 $log = Join-Path $cache "$Tag.log"; $done = Join-Path $cache "$Tag.done"
 Remove-Item $done -ErrorAction SilentlyContinue

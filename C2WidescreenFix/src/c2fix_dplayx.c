@@ -1,5 +1,5 @@
 /*
-    C2WidescreenFix - dplayx.dll proxy for Cossacks II: Napoleonic Wars (Steam)
+    C2WidescreenFix - dplayx.dll proxy for Cossacks II: Napoleonic Wars and Cossacks II: Battle for Europe (Steam)
 
     1. Forwards the DirectPlay exports to the real dplayx.dll in the system directory.
 
@@ -358,7 +358,8 @@ static HWND WINAPI h_CreateWindowExA(DWORD ex, LPCSTR cls, LPCSTR name, DWORD st
     int atom = ((DWORD_PTR)cls >> 16) == 0;
     LOGF("CreateWindowEx class=%s title=%s style=%08X ex=%08X pos=%d,%d size=%dx%d parent=%X -> %X",
          atom ? "(atom)" : cls, name ? name : "(null)", (unsigned)style, (unsigned)ex, x, y, w, h, (unsigned)(DWORD_PTR)parent, (unsigned)(DWORD_PTR)r);
-    if (r && !g_main && !parent && !(style & WS_CHILD) && name && !lstrcmpA(name, "GSC engine")) {
+    /* the game window: class CEW_KERNEL; its title is "GSC engine" in Napoleonic Wars and the name of the game in Battle for Europe */
+    if (r && !g_main && !parent && !(style & WS_CHILD) && ((!atom && !lstrcmpA(cls, "CEW_KERNEL")) || (name && !lstrcmpA(name, "GSC engine")))) {
         read_desktop();
         if (w >= 320 && h >= 200 && w <= g_dw && h <= g_dh && x != CW_USEDEFAULT) { g_vw = w; g_vh = h; }
         adopt_main_window(r);
@@ -1332,7 +1333,10 @@ static void apply_code_patches(void)
 {
     BYTE* base = (BYTE*)GetModuleHandleA(NULL);
     IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)base)->e_lfanew);
-    IMAGE_SECTION_HEADER* sec = IMAGE_FIRST_SECTION(nt);        /* first section = .text */
+    IMAGE_SECTION_HEADER* sec = IMAGE_FIRST_SECTION(nt);
+    /* the code section: the first one in Napoleonic Wars, the second (after .textbss) in Battle for Europe */
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; i++)
+        if (!lstrcmpA((const char*)sec[i].Name, ".text")) { sec += i; break; }
     g_text_from = base + sec->VirtualAddress;
     g_text_to = g_text_from + sec->Misc.VirtualSize;
 
@@ -1363,7 +1367,7 @@ BOOL WINAPI DllMainCRTStartup(HINSTANCE inst, DWORD reason, LPVOID reserved)
         DisableThreadLibraryCalls(inst);
         InitializeCriticalSection(&g_log_cs);
         load_config();
-        log_line("C2WidescreenFix 1.2");
+        log_line("C2WidescreenFix 1.3");
         if (cfg_layer) install_display_layer(); else log_line("display layer: switched off (DisplayLayer=0)");
         install_d3d_hook();
         if (cfg_menu_native) install_file_hook();

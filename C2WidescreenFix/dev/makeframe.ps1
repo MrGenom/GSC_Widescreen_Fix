@@ -4,6 +4,7 @@
 # 2. art\matte\<name>.panel.png - the interface mask reduced to the panel in the middle of the screen (the piece of
 #    art\matte\<name>.png that contains the seed point), for use together with a frame.
 #   powershell -File dev\makeframe.ps1
+param([string]$Sub = '')      # -Sub _bfe: Battle for Europe (art_bfe, dev\art-src\frame_bfe)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing @'
@@ -66,20 +67,20 @@ public static class C2Frame {
 }
 '@
 $pkg = Split-Path -Parent $PSScriptRoot
-$fdst = Join-Path $pkg 'art\frame'
+$fdst = Join-Path $pkg "art$Sub\frame"
 if (-not (Test-Path -LiteralPath $fdst)) { [void](New-Item -ItemType Directory -Path $fdst) }
-foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $pkg 'dev\art-src\frame') -Filter *_frame.png)) {
+foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $pkg "dev\art-src\frame$Sub") -Filter *_frame.png)) {
     $kind = $f.BaseName -replace '_frame$', ''
     [C2Frame]::Key($f.FullName, (Join-Path $fdst "$kind.png"))
-    "frame {0}: art\frame\{0}.png" -f $kind
+    "frame {0}: art$Sub\frame\{0}.png" -f $kind
 }
 # the columns the panel lies between, then a point inside every panel of the screen (the bottom line of the two
 # main screens joins the panel to the corner ornaments)
 $seed = @{ main_menu = @(150, 874, 512, 560); single_menu = @(150, 874, 512, 650); options = @(0, 1024, 650, 400); profile = @(0, 1024, 650, 400)
-           profile_create = @(0, 1024, 650, 400); game_select = @(0, 1024, 650, 400); single_battles = @(0, 1024, 250, 450, 760, 450) }
+           profile_create = @(0, 1024, 650, 400); game_select = @(0, 1024, 650, 400); single_battles = @(0, 1024, 250, 450, 760, 450); multi_back = @(0, 1024, 650, 400) }
 foreach ($name in $seed.Keys) {
-    $m = Join-Path $pkg "art\matte\$name.png"
+    $m = Join-Path $pkg "art$Sub\matte\$name.png"
     if (-not (Test-Path -LiteralPath $m)) { continue }
-    $n = [C2Frame]::Panel($m, (Join-Path $pkg "art\matte\$name.panel.png"), [int[]]@($seed[$name] | Select-Object -Skip 2), $seed[$name][0], $seed[$name][1])
+    $n = [C2Frame]::Panel($m, (Join-Path $pkg "art$Sub\matte\$name.panel.png"), [int[]]@($seed[$name] | Select-Object -Skip 2), $seed[$name][0], $seed[$name][1])
     "panel mask {0}: {1} pixels" -f $name, $n
 }

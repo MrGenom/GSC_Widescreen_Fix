@@ -1,21 +1,23 @@
 # GSC Widescreen Fix
 
-Unofficial fan-made widescreen and triple-monitor fixes for two classic GSC Game World strategy games on Steam:
+Unofficial fan-made widescreen and triple-monitor fixes for classic GSC Game World strategy games on Steam:
 
 | Game | Folder | Version |
 |---|---|---|
-| Cossacks II: Napoleonic Wars | [C2WidescreenFix/](C2WidescreenFix/) | 1.2 |
+| Cossacks II: Napoleonic Wars and Cossacks II: Battle for Europe | [C2WidescreenFix/](C2WidescreenFix/) | 1.3 |
 | American Conquest and American Conquest: Fight Back | [ACWidescreenFix/](ACWidescreenFix/) | 1.3 |
 
 Both fixes are free. They need a legally owned copy of the game and do not contain or modify any original game file.
 
-> **Disclaimer.** This is an unofficial fan project. It is not affiliated with, endorsed by or supported by GSC Game World. The menu paintings and menu frames of the Cossacks II fix (`C2WidescreenFix/art/`) were generated with an AI image model (Google Gemini) after the game's original artwork, the rights to which belong to GSC Game World. They are shared free of charge as fan material and will be removed at the request of the rights holder. "Cossacks", "Cossacks II: Napoleonic Wars" and "American Conquest" are trademarks of GSC Game World.
+> **Disclaimer.** This is an unofficial fan project. It is not affiliated with, endorsed by or supported by GSC Game World. The menu paintings and menu frames of the Cossacks II fix (`C2WidescreenFix/art/`, `C2WidescreenFix/art_bfe/`) were generated with an AI image model (Google Gemini) after the game's original artwork, the rights to which belong to GSC Game World. They are shared free of charge as fan material and will be removed at the request of the rights holder. "Cossacks", "Cossacks II: Napoleonic Wars", "Cossacks II: Battle for Europe" and "American Conquest" are trademarks of GSC Game World.
 
 *Українською: [нижче](#українською).*
 
 ## What the fixes do
 
-### Cossacks II: Napoleonic Wars
+### Cossacks II: Napoleonic Wars and Battle for Europe
+
+One package serves both games: `Install.bat` installs into Napoleonic Wars, `Install.bat -Game BFE` into Battle for Europe, `Install.bat -Game Both` into both. A package unpacked into a game folder picks that game by itself.
 
 - The game no longer switches the display mode. The original sets the desktop to 1024x768 for every menu.
 - Battles run at the native desktop resolution, including 5760x1200 on three monitors. The original leaves the lower part of such a frame grey; this is fixed.
@@ -45,6 +47,7 @@ Both fixes are free. They need a legally owned copy of the game and do not conta
 All options are described in the README of each fix. They are in Ukrainian: [Cossacks II](C2WidescreenFix/README_UA.txt), [American Conquest](ACWidescreenFix/README_UA.txt). Options are passed to `Install.bat`, for example:
 
 ```
+Install.bat -Game Both
 Install.bat -Resolution 3840x800
 Install.bat -MenuFrame Off
 ```
@@ -53,13 +56,15 @@ Install.bat -MenuFrame Off
 
 - Windows 11, NVIDIA GPU, three 1920x1200 monitors as one 5760x1200 desktop (NVIDIA Surround).
 - Cossacks II: Napoleonic Wars 1.2, Steam (app 115200), Ukrainian localisation.
+- Cossacks II: Battle for Europe 1.3, Steam (app 4890), English.
 - American Conquest 1.46 (app 115210) and Fight Back (app 115220), Steam.
 
 ## Known limitations
 
 - Developed and tested on one machine only. Single-monitor and other multi-monitor layouts should work, but have had little or no testing.
 - Cossacks II: playing the campaign, "Battle for Europe" and multiplayer was not tested. The Internet game, statistics and multiplayer room screens keep their original 4:3 look.
-- Cossacks II: the redrawn main-menu frame carries the Ukrainian title of the game. With another localisation use `Install.bat -MenuFrame Off`.
+- Napoleonic Wars: the redrawn main-menu frame carries the Ukrainian title of the game. With another localisation use `Install.bat -MenuFrame Off`. The Battle for Europe frame carries the English title.
+- Battle for Europe: the strategic "Battle for Europe" mode and the campaign were not tested.
 - Cossacks II: forced antialiasing and anisotropic filtering are off by default, because they put thin stripes on building sprites.
 - The code patches are located by byte signatures. With a different game build a patch that is not found is skipped and reported in the log file in the game folder (`C2WidescreenFix.log`, `ACWidescreenFix.log`).
 - Antivirus software may warn about `dplayx.dll`. It is an unsigned library; its full source is in `src/` of each fix.
@@ -95,11 +100,11 @@ Everything is provided "as is", without warranty of any kind. Use it at your own
 
 ## Українською
 
-Неофіційні фанатські виправлення для широких екранів і трьох моніторів для двох класичних стратегій GSC Game World у Steam: «Козаки II: Наполеонівські війни» ([C2WidescreenFix/](C2WidescreenFix/)) та American Conquest і Fight Back ([ACWidescreenFix/](ACWidescreenFix/)).
+Неофіційні фанатські виправлення для широких екранів і трьох моніторів для класичних стратегій GSC Game World у Steam: «Козаки II: Наполеонівські війни» та Cossacks II: Battle for Europe ([C2WidescreenFix/](C2WidescreenFix/)) та American Conquest і Fight Back ([ACWidescreenFix/](ACWidescreenFix/)).
 
 Виправлення безкоштовні, потребують ліцензійної копії гри, не містять і не змінюють оригінальних файлів гри.
 
-> **Застереження.** Це неофіційна фанатська робота. Вона не пов'язана з GSC Game World і не схвалена нею. Картини та рамки меню для «Козаків II» (`C2WidescreenFix/art/`) згенеровано нейромережею (Google Gemini) за мотивами оригінальної графіки гри, права на яку належать GSC Game World. Вони поширюються безкоштовно як фанатський матеріал і будуть прибрані на вимогу правовласника.
+> **Застереження.** Це неофіційна фанатська робота. Вона не пов'язана з GSC Game World і не схвалена нею. Картини та рамки меню для «Козаків II» (`C2WidescreenFix/art/`, `C2WidescreenFix/art_bfe/`) згенеровано нейромережею (Google Gemini) за мотивами оригінальної графіки гри, права на яку належать GSC Game World. Вони поширюються безкоштовно як фанатський матеріал і будуть прибрані на вимогу правовласника.
 
 Встановлення: скопіюйте папку потрібного виправлення будь-куди, закрийте гру, запустіть `Install.bat`, далі запускайте гру зі Steam як звичайно. `Uninstall.bat` усе прибирає.
 

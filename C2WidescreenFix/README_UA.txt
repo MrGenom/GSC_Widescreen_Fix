@@ -1,6 +1,14 @@
-КОЗАКИ II: НАПОЛЕОНІВСЬКІ ВІЙНИ (Steam) — WIDESCREEN / TRIPLE-MONITOR FIX  v1.2
+КОЗАКИ II: НАПОЛЕОНІВСЬКІ ВІЙНИ та BATTLE FOR EUROPE (Steam) — WIDESCREEN / TRIPLE-MONITOR FIX  v1.3
 (налаштовано під 5760x1200 = 3 x 1920x1200, працює з будь-якою роздільністю)
 =============================================================================
+
+ЩО НОВОГО У v1.3
+----------------
+- Підтримка Cossacks II: Battle for Europe (Steam): усе те саме, що й для «Наполеонівських
+  війн» — бій у рідній роздільності, панелі на центральному моніторі, меню на власних
+  панорамах із рамкою по краях монітора, захист від нестачі пам'яті.
+  Встановлення: Install.bat -Game BFE (лише Battle for Europe) або Install.bat -Game Both
+  (обидві гри). Якщо пакет розпаковано в папку гри, він сам визначає, яка це гра.
 
 ЩО НОВОГО У v1.2
 ----------------
@@ -38,7 +46,7 @@
 
 ВСТАНОВЛЕННЯ
 ------------
-1. Розпакуйте архів у папку гри (туди, де лежить engine.exe), наприклад:
+1. Розпакуйте архів будь-куди або в папку гри (туди, де лежить engine.exe), наприклад:
      E:\SteamLibrary\steamapps\common\Cossacks II Napoleonic Wars\C2WidescreenFix\
    (Можна й будь-куди: інсталятор сам знайде гру в бібліотеках Steam.)
 2. Закрийте гру.
@@ -94,6 +102,8 @@ Python та інтернет не потрібні — усе є в архіві
                          краях монітора, меню на всю висоту екрана, -MenuScale не діє)
   -MenuFilter Bicubic    фільтр збільшення для -Menu Scaled: Lanczos (за замовч.), Bicubic,
                          Bilinear, Off (спосіб v1.0, на випадок проблем; Native тоді вимкнено)
+  -Game BFE              яка гра: NW — Napoleonic Wars (за замовч.), BFE — Battle for Europe,
+                         Both — обидві
   -GamePath "E:\Games\Cossacks II Napoleonic Wars"   якщо гру не знайдено автоматично
 
   Приклад: Install.bat -Resolution 3840x800 -GamePool 700
@@ -186,7 +196,9 @@ D3D8.dll у папці гри належить dgVoodoo (його ставить
 
 Технічні деталі (для довідки)
 -----------------------------
-Гра: Cossacks II: Napoleonic Wars 1.2, Steam AppID 115200, engine.exe (рушій GSC, Direct3D 8).
+Ігри: Cossacks II: Napoleonic Wars 1.2 (Steam AppID 115200) і Cossacks II: Battle for Europe 1.3
+(Steam AppID 4890), engine.exe (рушій GSC, Direct3D 8). Адреси нижче — з Napoleonic Wars; у Battle
+for Europe той самий код лежить за іншими адресами і знаходиться за тими самими сигнатурами.
 - Екран: гра малює у вікні без рамки (windowed Direct3D) і сама викликає ChangeDisplaySettings.
   dplayx.dll підміняє в таблиці імпорту engine.exe функції USER32 (ChangeDisplaySettingsA,
   CreateWindowExA, SetWindowPos, GetCursorPos, SetCursorPos, ClipCursor, GetClientRect,
@@ -244,10 +256,11 @@ D3D8.dll у папці гри належить dgVoodoo (його ставить
 ---------------------
 Це неофіційна фанатська робота. Вона не пов'язана з GSC Game World, не схвалена нею і не
 містить файлів гри — для роботи потрібна ліцензійна копія гри.
-Картини та рамки меню в папці art\ згенеровано нейромережею (Google Gemini) за мотивами
+Картини та рамки меню в папках art\ та art_bfe\ згенеровано нейромережею (Google Gemini) за мотивами
 оригінальної графіки гри, права на яку належать GSC Game World. Вони поширюються безкоштовно
 як фанатський матеріал і будуть прибрані на вимогу правовласника.
-«Козаки II: Наполеонівські війни» / Cossacks II: Napoleonic Wars — торгова марка GSC Game World.
+«Козаки II: Наполеонівські війни» / Cossacks II: Napoleonic Wars та Cossacks II: Battle for Europe —
+торгові марки GSC Game World.
 Код фіксу (src\, інсталятор) — ліцензія MIT. dgVoodoo2 належить його авторові (Dege) і
 поширюється на його умовах у незміненому вигляді.
 Усе надається «як є», без жодних гарантій; використовуєте на власний ризик.

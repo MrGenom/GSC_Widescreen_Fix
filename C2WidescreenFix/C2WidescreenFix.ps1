@@ -1,5 +1,5 @@
 ﻿<#
-  Cossacks II: Napoleonic Wars (Steam) - Widescreen / Triple-monitor fix  v1.2
+  Cossacks II: Napoleonic Wars (Steam) - Widescreen / Triple-monitor fix  v1.3
   Інсталятор. Запускається через Install.bat / Uninstall.bat.
 
   Параметри:
@@ -22,12 +22,14 @@
                         на всю висоту екрана (-MenuScale тоді не діє); Off - рамка разом із меню посередині
     -MenuFilter <f>     фільтр збільшення для -Menu Scaled: Lanczos (за замовч., найчіткіше) | Bicubic | Bilinear |
                         Off (старий спосіб v1.0: розтягування вікном; режим Native тоді недоступний)
+    -Game NW|BFE|Both   яка гра: NW = Napoleonic Wars (за замовч.), BFE = Battle for Europe, Both = обидві
     -GamePath <dir>     папка гри (де лежить engine.exe), якщо не знайдено автоматично
     -Restore            видалити фікс
 #>
 [CmdletBinding()]
 param(
     [string]$GamePath = "",
+    [ValidateSet('NW', 'BFE', 'Both')][string]$Game = 'NW',
     [string]$Resolution = "auto",
     [ValidateSet('Center', 'Edges')][string]$Hud = 'Center',
     [int]$HudWidth = 0,
@@ -50,7 +52,11 @@ $BakExt    = '.c2fix.bak'
 $StateName = 'C2WidescreenFix.state'
 $FixIni    = 'C2WidescreenFix.ini'
 $ArtDir    = 'C2WidescreenFix.art'
-$GameDir   = 'Cossacks II Napoleonic Wars'
+$Games     = [ordered]@{
+    NW  = @{ Dir = 'Cossacks II Napoleonic Wars';   Art = 'art';     Title = 'Cossacks II: Napoleonic Wars' }
+    BFE = @{ Dir = 'Cossacks II Battle for Europe'; Art = 'art_bfe'; Title = 'Cossacks II: Battle for Europe' }
+}
+$ArtSrcDir = Join-Path $PSScriptRoot 'art'       # set per game before installing
 $Latin1    = [Text.Encoding]::GetEncoding(28591)
 
 Add-Type @'
@@ -265,7 +271,7 @@ public static class C2Art {
 # one menu screen: its frame at the monitor edges and its background on the picture $picBmp (the desktop picture the
 # screen is shown on: its own or the shared one)
 function Add-MenuScreen([string]$root, [string]$dst, [string]$srcDir, [string]$name, [string]$picBmp, [int]$dw, [int]$dh, [int]$scale, [bool]$frames) {
-    $frameOf = @{ main_menu = 'main'; single_menu = 'main'; options = 'panel'; profile = 'panel'; profile_create = 'panel'; game_select = 'panel'; single_battles = 'plain'; single_battles_2 = 'plain' }
+    $frameOf = @{ main_menu = 'main'; single_menu = 'main'; options = 'panel'; profile = 'panel'; profile_create = 'panel'; game_select = 'panel'; single_battles = 'plain'; single_battles_2 = 'plain'; multi_back = 'panel' }
     $screen = Join-Path $root "Interf3\background\$name.jpg"
     $matte = Join-Path $srcDir "matte\$name.png"
     $kind = $frameOf[$name.ToLower()]
@@ -296,7 +302,7 @@ function Add-MenuScreen([string]$root, [string]$dst, [string]$srcDir, [string]$n
 function Install-MenuArt([string]$root, [int]$dw, [int]$dh, [int]$scale, [bool]$frames) {
     $dst = Join-Path $root $ArtDir
     if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force }
-    $srcDir = Join-Path $PSScriptRoot 'art'
+    $srcDir = $script:ArtSrcDir
     if ($dw -le 0 -or -not (Test-Path -LiteralPath $srcDir)) { return 0 }
     Add-Type -AssemblyName System.Drawing
     $n = 0
@@ -373,7 +379,7 @@ function Install-Fix([string]$root, [int]$w, [int]$h) {
 
     # the frame at the monitor edges needs the menu to fill the height of the screen, and the menu-on-picture files
     $useFrames = ($Menu -eq 'Native' -and $MenuFilter -ne 'Off' -and $MenuFrame -eq 'On' -and $MenuOnPicture -eq 'On' -and
-                  (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'art\frame')))
+                  (Test-Path -LiteralPath (Join-Path $script:ArtSrcDir 'frame')))
     $boxScale = if ($useFrames) { 0 } else { $MenuScale }
 
     # 3. settings of dplayx.dll
@@ -423,7 +429,7 @@ function Install-Fix([string]$root, [int]$w, [int]$h) {
         }
         Say "[mode] ігрова роздільність ${w}x${h}"
     }
-    $st['Version'] = '1.2'
+    $st['Version'] = '1.3'
     Write-State $root $st
 }
 
@@ -461,12 +467,10 @@ function Restore-Fix([string]$root) {
     if (Test-Path -LiteralPath $sp) { Remove-Item -LiteralPath $sp -Force }
 }
 
-# ------------------------------------------- locate the game -------------------------------------------
-$root = $null
-if ($GamePath) {
-    if (-not (Test-GameRoot $GamePath)) { throw "У '$GamePath' не знайдено engine.exe та settings.xml" }
-    $root = (Resolve-Path -LiteralPath $GamePath).Path
-} else {
+# ------------------------------------------- locate the games -------------------------------------------
+# which of the two games lives in a folder (Battle for Europe has the guard units)
+function Get-GameKey([string]$root) { if (Test-Path -LiteralPath (Join-Path $root 'UnitsGuardMD')) { 'BFE' } else { 'NW' } }
+function Find-Game([string]$key) {
     $cands = @((Split-Path -Parent $PSScriptRoot))
     try {
         $steam = (Get-ItemProperty -Path 'HKCU:\Software\Valve\Steam' -ErrorAction Stop).SteamPath
@@ -477,16 +481,30 @@ if ($GamePath) {
                 $libs += [regex]::Matches((Get-Content -Raw -LiteralPath $vdf), '"path"\s+"([^"]+)"') |
                          ForEach-Object { $_.Groups[1].Value -replace '\\\\', '\' }
             }
-            $cands += $libs | ForEach-Object { Join-Path $_ "steamapps\common\$GameDir" }
+            $cands += $libs | ForEach-Object { Join-Path $_ "steamapps\common\$($Games[$key].Dir)" }
         }
     } catch { }
-    foreach ($c in $cands) { if (Test-GameRoot $c) { $root = (Resolve-Path -LiteralPath $c).Path; break } }
-    if (-not $root) { throw 'Гру не знайдено. Розпакуйте фікс у папку гри або вкажіть -GamePath "E:\...\Cossacks II Napoleonic Wars"' }
+    foreach ($c in $cands) { if ((Test-GameRoot $c) -and (Get-GameKey $c) -eq $key) { return (Resolve-Path -LiteralPath $c).Path } }
+    return $null
+}
+$targets = @()        # game folders to work on
+if ($GamePath) {
+    if (-not (Test-GameRoot $GamePath)) { throw "У '$GamePath' не знайдено engine.exe та settings.xml" }
+    $targets += (Resolve-Path -LiteralPath $GamePath).Path
+} else {
+    $keys = if ($Game -eq 'Both') { @('NW', 'BFE') } else { @($Game) }
+    # a package unpacked into a game folder serves that game, whatever -Game says by default
+    $here = Split-Path -Parent $PSScriptRoot
+    if (-not $PSBoundParameters.ContainsKey('Game') -and (Test-GameRoot $here)) { $keys = @(Get-GameKey $here) }
+    foreach ($k in $keys) {
+        $r = Find-Game $k
+        if ($r) { $targets += $r } else { Say "[skip] $($Games[$k].Title): гру не знайдено" }
+    }
+    if (-not $targets.Count) { throw 'Гру не знайдено. Розпакуйте фікс у папку гри або вкажіть -GamePath "E:\...\Cossacks II Napoleonic Wars"' }
 }
 
 if ($Restore) {
-    Restore-Fix $root
-    Say ""
+    foreach ($root in $targets) { Restore-Fix $root; Say "" }
     Say "Готово. Оригінальні файли гри не змінювались, тож перевірка цілісності в Steam не потрібна."
     return
 }
@@ -508,6 +526,11 @@ foreach ($f in @('proxy\dplayx.dll', 'dgVoodoo2\D3D8.dll', 'dgVoodoo2\DDraw.dll'
     if (-not (Test-Path -LiteralPath (Join-Path $Payload $f))) { throw "У пакеті бракує файлу payload\$f - розпакуйте архів повністю." }
 }
 
-Install-Fix $root $w $h
-Say ""
+foreach ($root in $targets) {
+    $key = Get-GameKey $root
+    $script:ArtSrcDir = Join-Path $PSScriptRoot $Games[$key].Art
+    Say "== $($Games[$key].Title)"
+    Install-Fix $root $w $h
+    Say ""
+}
 Say "[done] Готово. Запускайте гру зі Steam як звичайно."

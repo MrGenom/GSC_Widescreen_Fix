@@ -1,5 +1,5 @@
 // Dev helper: generates the paintings that surround the native-size menu.
-//   node dev/genart.mjs [--only main_menu,options] [--force] [--via agy|api] [--list]
+//   node dev/genart.mjs [--game nw|bfe] [--only main_menu,options] [--force] [--via agy|api] [--list]
 // --via agy (default): Antigravity CLI in print mode; its image-generator subagent runs on the user's Google
 //                      subscription (16:9, about 1344x756; roughly 2-3 % of the weekly limit per picture).
 // --via api:           the gemini-image skill (GEMINI_API_KEY, paid: about $0.11 per picture). True 4:1 panoramas,
@@ -14,7 +14,7 @@ import { homedir } from "node:os";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = join(here, "..");
-const game = join(pkg, "..");
+const game = join(pkg, "..");                    // Napoleonic Wars; --game bfe uses the Battle for Europe folder next to it
 const work = join(pkg, "cache", "gen");          // results are kept in dev/art-src afterwards
 const skill = join(homedir(), ".claude", "skills", "gemini-image", "gemini_image.mjs");
 const agy = join(process.env.LOCALAPPDATA || "", "agy", "bin", "agy.exe");
@@ -47,7 +47,7 @@ const extend = (what) =>
   `horses and cannons ${SHAPE.where}. ` + RULES;
 
 // name = file of the game's Interf3\background the picture belongs to; "_common" serves every screen without its own
-const ART = [
+const ART_NW = [
   { name: "main_menu", ref: "main_menu.jpg", prompt: extend("French cuirassiers and grenadiers charging through gun smoke, Russian infantry with bayonets in the foreground") },
   { name: "single_menu", ref: "single_menu.jpg", prompt: extend("a general and his staff on horseback on a hill above a burning town with a stone bridge, columns of infantry below") },
   { name: "options", ref: "options.jpg", prompt: extend("Russian infantry in greatcoats holding a line in deep snow beside a broken cannon wheel, the winter of 1812") },
@@ -63,18 +63,34 @@ const ART = [
       `low contrast and muted colours, because bright parchment tables will be shown in front of it; ${SHAPE.empty}. ` + RULES },
 ];
 
+// Cossacks II: Battle for Europe (--game bfe): the screens whose painting differs from Napoleonic Wars
+const ART_BFE = [
+  { name: "main_menu", ref: "main_menu.jpg", prompt: extend("French cavalry officers on black horses charging with raised sabres, grenadiers firing muskets in the foreground, a stormy pink and grey sky") },
+  { name: "single_menu", ref: "single_menu.jpg", prompt: extend("a cuirassier on a white horse firing a carbine, a field cannon in the foreground, infantry in shakos advancing through mist") },
+  { name: "game_select", ref: "game_select.jpg", prompt: extend("a hussar officer on a grey horse riding down the stone steps of a sunlit southern town under a blue sky with white clouds") },
+  { name: "profile", ref: "profile.jpg", prompt: extend("infantry storming an earthwork with wicker gabions under cannon fire, dry yellow grass and smoke") },
+  { name: "profile_create", ref: "profile_create.jpg", prompt: extend("riders in green coats and bicorne hats crossing a snowy alpine pass below high snow-covered mountains") },
+  { name: "loading_01c", ref: "loading_01c.jpg", prompt: extend("a cuirassier on a white horse firing a carbine beside a bronze field cannon, infantry advancing through mist on a grassy field") },
+  { name: "loading_02c", ref: "loading_02c.jpg", prompt: extend("an infantryman with a bayonet behind barrels and a broken gun carriage, a wounded officer sitting by a wheel, flags in the smoke behind") },
+  { name: "options", ref: "options.JPG", prompt: extend("a bugler in a red and white uniform sounding the charge in tall dry grass, cavalry and smoke behind him") },
+  { name: "multi_back", ref: "multi_back.JPG", prompt: extend("a column of infantry in blue coats and black shakos marching with a tricolour flag under a dusky orange evening sky") },
+];
+const bfe = opt("--game", "nw").toLowerCase() === "bfe";
+const ART = bfe ? ART_BFE : ART_NW;
+const gameDir = bfe ? join(game, "..", "Cossacks II Battle for Europe") : game;
+
 const only = opt("--only", "").split(",").filter(Boolean);
 const force = argv.includes("--force");
 if (argv.includes("--list")) { for (const a of ART) console.log(`${a.name}\n  ${a.prompt}\n`); process.exit(0); }
 
-const outDir = via === "api" ? join(here, "art-src", "api") : join(work, "out");
+const outDir = via === "api" ? join(here, "art-src", bfe ? "api_bfe" : "api") : join(work, bfe ? "out_bfe" : "out");
 mkdirSync(outDir, { recursive: true });
 if (via !== "api") mkdirSync(join(work, "ref"), { recursive: true });
 let made = 0;
 for (const a of ART.filter((x) => !only.length || only.includes(x.name))) {
   const out = join(outDir, a.name + ".jpg");
   if (existsSync(out) && !force) { console.log(`${a.name}: exists, skipped (use --force to redo)`); continue; }
-  const src = join(game, "Interf3", "background", a.ref);
+  const src = join(gameDir, "Interf3", "background", a.ref);
   console.log(`${a.name}: generating via ${via}...`);
   try {
     if (via === "api") {

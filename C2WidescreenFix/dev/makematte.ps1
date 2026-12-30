@@ -3,7 +3,7 @@
 # copies of the backgrounds in which an image model has painted the artwork pure magenta (prompt.txt next to them).
 #   powershell -File dev\makematte.ps1 [-Only main_menu] [-Black loading_01c,loading_02c]
 # -Black: screens that are a painting from edge to edge get an all-black mask.
-param([string[]]$Only = @(), [string[]]$Black = @('loading_01c', 'loading_02c'), [int]$Erode = 1)
+param([string[]]$Only = @(), [string[]]$Black = @('loading_01c', 'loading_02c'), [int]$Erode = 1, [string]$Sub = '')   # -Sub _bfe: Battle for Europe (art_bfe, dev\art-src\matte_bfe)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing @'
@@ -58,8 +58,8 @@ public static class C2Matte {
 }
 '@
 $pkg = Split-Path -Parent $PSScriptRoot
-$src = Join-Path $pkg 'dev\art-src\matte'
-$dst = Join-Path $pkg 'art\matte'
+$src = Join-Path $pkg "dev\art-src\matte$Sub"
+$dst = Join-Path $pkg "art$Sub\matte"
 if (-not (Test-Path -LiteralPath $dst)) { [void](New-Item -ItemType Directory -Path $dst) }
 foreach ($f in @(Get-ChildItem -LiteralPath $src -Filter *_magenta.png | Sort-Object Name)) {
     $name = $f.BaseName -replace '_magenta$', ''
