@@ -1,0 +1,1 @@
+launch 115200; wait 16; key 27; wait 3; key 27; wait 3; key 27; wait 8; click 2880 739; wait 4; click 3236 462; wait 1; key 80; key 76; key 65; key 89; key 69; key 82; wait 1; click 2928 969; wait 4; click 2880 814; wait 5; click 2699 1067; wait 6; shot f0 - 0.25; click 2689 1128

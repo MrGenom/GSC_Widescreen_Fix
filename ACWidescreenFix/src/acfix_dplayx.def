@@ -1,0 +1,14 @@
+LIBRARY dplayx.dll
+
+EXPORTS
+    DirectPlayCreate        = export_0   @1
+    DirectPlayEnumerateA    = export_1   @2
+    DirectPlayEnumerateW    = export_2   @3
+    DirectPlayLobbyCreateA  = export_3   @4
+    DirectPlayLobbyCreateW  = export_4   @5
+    DllCanUnloadNow         = export_5   PRIVATE
+    DllGetClassObject       = export_6   PRIVATE
+    DllRegisterServer       = export_7   PRIVATE
+    DirectPlayEnumerate     = export_8   @9
+    DllUnregisterServer     = export_9   PRIVATE
+    gdwDPlaySPRefCount                   @11 DATA

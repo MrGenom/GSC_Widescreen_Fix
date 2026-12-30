@@ -1,0 +1,11 @@
+The attached image shows the interface of an old strategy game's menu screen on a flat magenta (#FF00FF) background. It was drawn for a 4:3 screen.
+
+Redraw only its outer frame for a 16:9 widescreen, at high resolution, in exactly the same art style, colours and level of detail (dark teal-green leather bar, golden baroque borders and ornaments):
+
+- The top bar spans the full width of the image at the very top edge, same thickness relative to the image height as in the original, with the same golden border lines and the small golden ornament under its middle. The top bar stays EMPTY: no text in it.
+- The small decoration of flags, drum and laurel stays in the top-left corner, same size relative to the image height.
+- The thin golden line along the very bottom edge spans the full width, with the golden corner ornaments in the bottom-left and bottom-right corners.
+- The golden corner ornament in the top-right corner, as in the original.
+- REMOVE both parchment panels with their frames completely. Nothing in the middle of the image.
+
+Everything that is not part of this frame must be flat, uniform, pure magenta (#FF00FF) with no gradients, shadows or texture. No other objects, no text anywhere.

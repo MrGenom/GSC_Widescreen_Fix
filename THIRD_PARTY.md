@@ -1,0 +1,26 @@
+# Third-party components and artwork
+
+## dgVoodoo2
+
+- Files: `C2WidescreenFix/payload/dgVoodoo2/D3D8.dll`, `DDraw.dll`, `dgVoodoo.conf` (version 2.87.8, unmodified).
+- Author: Dege. Project: https://github.com/dege-diosg/dgVoodoo2
+- Terms: dgVoodoo2 is not open source. Its documentation ("Redistribution rights") says: "You can freely ship your game or game mod with unmodified individual dgVoodoo components (files) included." The files here are shipped on that basis. The installer writes its own `dgVoodoo.conf` into the game folder from the stock one.
+
+## cnc-ddraw
+
+- Files: `ACWidescreenFix/payload/cnc-ddraw/` (version 7.1.0.0).
+- Author: FunkyFr3sh. Project: https://github.com/FunkyFr3sh/cnc-ddraw
+- Licence: MIT, see `ACWidescreenFix/payload/cnc-ddraw/LICENSE.txt`.
+- The shaders in `ACWidescreenFix/payload/cnc-ddraw/Shaders/` belong to their authors and carry their own licence notes.
+- `ACWidescreenFix/src/acfix_dplayx.c` is based on the DirectPlay proxy from the same project.
+
+## Menu artwork of the Cossacks II fix
+
+- Files: `C2WidescreenFix/art/*.jpg` (panoramas), `C2WidescreenFix/art/frame/*.png` (menu frames), `C2WidescreenFix/art/matte/*.png` (masks).
+- Origin: generated with an AI image model (Google Gemini) after the original menu artwork of Cossacks II: Napoleonic Wars. The prompts are in `C2WidescreenFix/dev/prompts/` and `C2WidescreenFix/dev/genart.mjs`.
+- Rights: the original artwork belongs to GSC Game World. These files are derivative fan material. They are not covered by the MIT licence of this repository, are shared free of charge, and will be removed at the request of the rights holder.
+- The intermediate files that contain edited copies of original game images are deliberately not part of this repository.
+
+## The games
+
+Cossacks II: Napoleonic Wars, American Conquest and American Conquest: Fight Back, their code, artwork and trademarks belong to GSC Game World. This repository contains no files of the games. The fixes patch the running game in memory for interoperability with modern displays; they do not remove or bypass copy protection.

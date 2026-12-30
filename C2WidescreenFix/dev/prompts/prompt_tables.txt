@@ -1,0 +1,5 @@
+Edit the attached image, which is a menu screen of an old strategy game: interface elements (a dark teal top bar with golden borders and a small decoration of flags and laurel in its top-left corner, two large parchment panels with dark golden frames, a thin golden line with corner ornaments along the bottom edge, golden ornaments in the right corners) on a very dark, almost black background picture.
+
+Replace the dark background picture - everything that is behind and between the interface elements, including the dark gap between the two panels, the dark margins left and right of them and the dark strip under them - with one flat, uniform, pure magenta colour (#FF00FF). No gradients, no texture, no shading in the magenta area.
+
+Keep every interface element exactly as it is: same position, same size, same shape, same colours. Do not move, resize, redraw, restyle, add or remove anything. The result must have the same framing and aspect ratio as the input.

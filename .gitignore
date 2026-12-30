@@ -1,0 +1,12 @@
+# build tools, test shots and other temporary files of the dev scripts
+cache/
+
+# intermediate artwork: contains edited copies of original game images - never publish
+**/dev/art-src/
+
+# disassembler dependency of the dev scripts (npm install iced-x86)
+node_modules/
+
+# files the fixes create next to the game
+*.log
+*.state

@@ -1,0 +1,11 @@
+The attached image shows the interface frame of an old strategy game's menu screen on a flat magenta (#FF00FF) background. The frame was drawn for a 4:3 screen.
+
+Redraw this frame for a 16:9 widescreen, at high resolution, in exactly the same art style, colours and level of detail (dark red leather bars, golden baroque ornaments, laurel leaves):
+
+- The top bar spans the full width of the image at the very top edge, with the same golden border line and the small golden ornament under its middle. The title text stays in the top bar, right-aligned, written exactly: КОЗАКИ II: НАПОЛЕОНІВСЬКІ ВІЙНИ (Cyrillic, same serif capital lettering, light beige).
+- The portrait medallion with all its decorations (eagle on top, laurel, flags, cannon, scroll, golden scrollwork below) stays in the top-left corner, same relative size, touching the left edge.
+- A bottom bar in the same style spans the full width at the very bottom edge, with golden corner ornaments in the bottom-left and bottom-right corners.
+- Small golden corner ornaments in the top-right corner, as in the original.
+- REMOVE the parchment panel with its golden frame completely. Nothing in the middle of the image.
+
+Everything that is not part of the frame must be flat, uniform, pure magenta (#FF00FF) with no gradients, shadows or texture. No other objects, no extra text.

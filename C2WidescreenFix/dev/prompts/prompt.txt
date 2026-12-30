@@ -1,0 +1,5 @@
+Edit the attached image, which is a menu screen of an old strategy game: a painted battle scene with game interface elements drawn on top of it (a title bar at the top, a portrait medallion with its laurel, cannon and scroll decorations in the top-left corner, a parchment panel with an ornate golden frame, a bar at the bottom, golden ornaments along the edges).
+
+Replace the painted battle scene - everything that is artwork behind and between the interface elements - with one flat, uniform, pure magenta colour (#FF00FF). No gradients, no texture, no shading in the magenta area.
+
+Keep every interface element exactly as it is: same position, same size, same shape, same colours. Do not move, resize, redraw, restyle, add or remove anything. The result must have the same framing and aspect ratio as the input.

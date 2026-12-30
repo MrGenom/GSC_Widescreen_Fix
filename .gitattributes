@@ -1,0 +1,2 @@
+# keep every file byte for byte: .bat and .ps1 need their CRLF line ends and BOM
+* -text
