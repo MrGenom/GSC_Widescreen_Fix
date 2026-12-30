@@ -1,5 +1,5 @@
 ﻿<#
-  Cossacks II: Napoleonic Wars (Steam) - Widescreen / Triple-monitor fix  v1.3
+  Cossacks II: Napoleonic Wars (Steam) - Widescreen / Triple-monitor fix  v1.4
   Інсталятор. Запускається через Install.bat / Uninstall.bat.
 
   Параметри:
@@ -270,9 +270,12 @@ public static class C2Art {
 # monitor, <name>.frame.txt naming the kind, and the game's background keeps only the panel.
 # one menu screen: its frame at the monitor edges and its background on the picture $picBmp (the desktop picture the
 # screen is shown on: its own or the shared one)
-function Add-MenuScreen([string]$root, [string]$dst, [string]$srcDir, [string]$name, [string]$picBmp, [int]$dw, [int]$dh, [int]$scale, [bool]$frames) {
+# $screenPath: the game's background when it is not Interf3\background\<name>.jpg; a .bmp is answered with a .bmp.
+# art\matte\<name>.key.txt ("x,y,w,h" per line, 1024x768 pixels) limits the thumbnail to those areas - for a screen
+# the game covers almost completely with its own drawing, so that only its edges can be recognised.
+function Add-MenuScreen([string]$root, [string]$dst, [string]$srcDir, [string]$name, [string]$picBmp, [int]$dw, [int]$dh, [int]$scale, [bool]$frames, [string]$screenPath = '') {
     $frameOf = @{ main_menu = 'main'; single_menu = 'main'; options = 'panel'; profile = 'panel'; profile_create = 'panel'; game_select = 'panel'; single_battles = 'plain'; single_battles_2 = 'plain'; multi_back = 'panel' }
-    $screen = Join-Path $root "Interf3\background\$name.jpg"
+    $screen = if ($screenPath) { $screenPath } else { Join-Path $root "Interf3\background\$name.jpg" }
     $matte = Join-Path $srcDir "matte\$name.png"
     $kind = $frameOf[$name.ToLower()]
     $framePng = if ($kind) { Join-Path $srcDir "frame\$kind.png" } else { '' }
@@ -293,6 +296,24 @@ function Add-MenuScreen([string]$root, [string]$dst, [string]$srcDir, [string]$n
     [C2Art]::Compose($screen, $picBmp, $matte, $box[0], $box[1], $box[2], $box[3],
                      (Join-Path $bgDir "$name.jpg"), (Join-Path $dst "$name.ref.bmp"), (Join-Path $dst "$name.mask.bmp"))
     Save-Scaled (Join-Path $dst "$name.ref.bmp") (Join-Path $dst "$name.key.bmp") 64 48 $false
+    if ([IO.Path]::GetExtension($screen) -ieq '.bmp') {
+        Copy-Item -LiteralPath (Join-Path $dst "$name.ref.bmp") -Destination (Join-Path $bgDir "$name.bmp") -Force
+        Remove-Item -LiteralPath (Join-Path $bgDir "$name.jpg") -Force
+    }
+    $keyTxt = Join-Path $srcDir "matte\$name.key.txt"
+    if (Test-Path -LiteralPath $keyTxt) {
+        $rects = @(Get-Content -LiteralPath $keyTxt | Where-Object { $_ -match '^\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+' } | ForEach-Object { ,[int[]]($_.Trim().Split(',')[0..3]) })
+        $keyBmp = Join-Path $dst "$name.key.bmp"
+        $img = [Drawing.Image]::FromFile($keyBmp); $k = New-Object Drawing.Bitmap $img; $img.Dispose()
+        for ($y = 0; $y -lt 48; $y++) { for ($x = 0; $x -lt 64; $x++) {
+            $cx = $x * 16 + 8; $cy = $y * 16 + 8; $in = $false
+            foreach ($r in $rects) { if ($cx -ge $r[0] -and $cx -lt $r[0] + $r[2] -and $cy -ge $r[1] -and $cy -lt $r[1] + $r[3]) { $in = $true; break } }
+            if (-not $in) { $k.SetPixel($x, $y, [Drawing.Color]::FromArgb(255, 0, 255)) }
+            elseif ($k.GetPixel($x, $y).ToArgb() -eq [Drawing.Color]::FromArgb(255, 0, 255).ToArgb()) { $k.SetPixel($x, $y, [Drawing.Color]::FromArgb(254, 0, 255)) }
+        } }
+        $k24 = $k.Clone((New-Object Drawing.Rectangle 0, 0, 64, 48), [Drawing.Imaging.PixelFormat]::Format24bppRgb); $k.Dispose()
+        $k24.Save($keyBmp, [Drawing.Imaging.ImageFormat]::Bmp); $k24.Dispose()
+    }
     $script:ArtOnPicture++
     # screens that take this background from a sprite pack
     if ($name -eq 'options') { [void](Write-ScreenWithFile $root $dst 'm_options.dialogssystem.xml' 8 'options') }
@@ -317,7 +338,15 @@ function Install-MenuArt([string]$root, [int]$dw, [int]$dh, [int]$scale, [bool]$
             $img = [Drawing.Image]::FromFile($bg.FullName); $full = ($img.Width -eq 1024 -and $img.Height -eq 768); $img.Dispose()
             if (-not $full) { continue }
             Save-Scaled $bg.FullName (Join-Path $dst "$($bg.BaseName).key.bmp") 64 48 $false
-            Add-MenuScreen $root $dst $srcDir $bg.BaseName (Join-Path $dst '_common.bmp') $dw $dh $scale $frames
+            # Battle for Europe keeps its own, slightly different copies of some backgrounds for the strategic mode
+            $alt = Join-Path $root "Interf3\TotalWarGraph\$($bg.Name)"
+            Add-MenuScreen $root $dst $srcDir $bg.BaseName (Join-Path $dst '_common.bmp') $dw $dh $scale $frames $(if (Test-Path -LiteralPath $alt) { $alt } else { '' })
+            $n++
+        }
+        # Battle for Europe: the strategic map, a frame on a dark painting
+        $turnMap = Join-Path $root 'Interf3\TotalWarGraph\lva_Turn_Map.bmp'
+        if ($n -lt 32 -and (Test-Path -LiteralPath $turnMap) -and (Test-Path -LiteralPath (Join-Path $srcDir 'matte\lva_Turn_Map.png')) -and $MenuOnPicture -eq 'On') {
+            Add-MenuScreen $root $dst $srcDir 'lva_Turn_Map' (Join-Path $dst '_common.bmp') $dw $dh $scale $frames $turnMap
             $n++
         }
     }
@@ -429,7 +458,7 @@ function Install-Fix([string]$root, [int]$w, [int]$h) {
         }
         Say "[mode] ігрова роздільність ${w}x${h}"
     }
-    $st['Version'] = '1.3'
+    $st['Version'] = '1.4'
     Write-State $root $st
 }
 

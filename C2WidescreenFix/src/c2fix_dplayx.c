@@ -522,13 +522,16 @@ static ULONG dev_refs(void* dev) { o_DevAddRef(dev); return o_DevRelease(dev); }
 /* ---- pictures for the area around the menu: C2WidescreenFix.art\<name>.bmp (24-bit, ideally the size of the desktop)
    with <name>.key.bmp, a 64x48 thumbnail of the game screen the picture belongs to. Every few frames the blurred
    64x48 copy of the current frame is compared with the thumbnails and the picture of the closest one is shown;
-   a screen that has a thumbnail but no picture of its own gets _common.bmp; other screens get the blurred backdrop. */
+   a screen that has a thumbnail but no picture of its own gets _common.bmp; other screens get the blurred backdrop.
+   Pure magenta in a thumbnail = not compared: for screens whose middle changes with the state of the game (the
+   strategic map of Battle for Europe) only the parts the game never draws over are compared. */
 #define KEY_W 64
 #define KEY_H 48
 #define MAX_ART 32
 #define ART_TILE 2048
 #define MAX_TILES 12
-typedef struct { char name[64]; unsigned sum; BYTE key[KEY_W * KEY_H * 3]; } ART;
+typedef struct { char name[64]; unsigned sum, n; BYTE key[KEY_W * KEY_H * 3]; } ART;   /* n = pixels compared, sum over them */
+#define KEY_SKIP(k) ((k)[0] == 255 && (k)[1] == 0 && (k)[2] == 255)
 static ART g_art[MAX_ART]; static int g_nart = -1;         /* -1 = folder not read yet */
 static int g_art_cur = -1, g_art_cand = -1, g_art_votes;
 static void* g_keysurf;                                    /* system-memory copy of the 64x48 frame */
@@ -575,7 +578,9 @@ static void art_scan(void)
             ART* a = &g_art[g_nart++];
             memcpy(a->name, fd.cFileName, n); a->name[n] = 0;
             for (int y = 0; y < KEY_H; y++) memcpy(a->key + y * KEY_W * 3, px + (td ? y : KEY_H - 1 - y) * st, KEY_W * 3);
-            a->sum = 0; for (int i = 0; i < KEY_W * KEY_H * 3; i++) a->sum += a->key[i];
+            a->sum = 0; a->n = 0;
+            for (int i = 0; i < KEY_W * KEY_H; i++) { const BYTE* k = a->key + i * 3; if (KEY_SKIP(k)) continue; a->n++; a->sum += k[0] + k[1] + k[2]; }
+            if (a->n < 64) g_nart--;                                /* nothing to recognise the screen by */
         }
         VirtualFree(blk, 0, MEM_RELEASE);
     } while (FindNextFileA(h, &fd));
@@ -836,8 +841,14 @@ static void art_match(void* dev, void* src)
     int best = -1; unsigned bestsum = 0xFFFFFFFF, second = 0xFFFFFFFF;
     for (int i = 0; i < g_nart; i++) {
         if (!g_art[i].name[0]) continue;
+        int part = g_art[i].n < KEY_W * KEY_H;                  /* only some pixels of this thumbnail are compared */
+        unsigned fs = fsum;
+        if (part) {
+            fs = 0; const BYTE* k = g_art[i].key;
+            for (int y = 0; y < KEY_H; y++) { const BYTE* p = lr.bits + y * lr.pitch; for (int x = 0; x < KEY_W; x++, p += 4, k += 3) if (!KEY_SKIP(k)) fs += p[0] + p[1] + p[2]; }
+        }
         /* as it is, and - for screens the game shows darkened - with the brightness of the thumbnail brought to that of the frame */
-        unsigned r = g_art[i].sum ? fsum / (g_art[i].sum >> 8 ? g_art[i].sum >> 8 : 1) : 256, sum = 0xFFFFFFFF;
+        unsigned r = g_art[i].sum ? fs / (g_art[i].sum >> 8 ? g_art[i].sum >> 8 : 1) : 256, sum = 0xFFFFFFFF;
         for (int pass = 0; pass < 2; pass++) {
             if (pass && (r < 90 || r > 245)) break;
             unsigned m = pass ? r : 256, s2 = 0;
@@ -845,12 +856,14 @@ static void art_match(void* dev, void* src)
             for (int y = 0; y < KEY_H; y++) {
                 const BYTE* p = lr.bits + y * lr.pitch;
                 for (int x = 0; x < KEY_W; x++, p += 4, k += 3) {
+                    if (part && KEY_SKIP(k)) continue;
                     int d0 = p[0] - (int)((k[0] * m) >> 8), d1 = p[1] - (int)((k[1] * m) >> 8), d2 = p[2] - (int)((k[2] * m) >> 8);
                     s2 += (d0 < 0 ? -d0 : d0) + (d1 < 0 ? -d1 : d1) + (d2 < 0 ? -d2 : d2);
                 }
             }
             if (s2 < sum) sum = s2;
         }
+        if (part) sum = sum / g_art[i].n * (KEY_W * KEY_H) + sum % g_art[i].n * (KEY_W * KEY_H) / g_art[i].n;   /* per pixel, like the others */
         if (sum < bestsum) { second = bestsum; bestsum = sum; best = i; } else if (sum < second) second = sum;
     }
     ((HRESULT (WINAPI*)(void*))VT(g_keysurf, 10))(g_keysurf);
@@ -1162,6 +1175,7 @@ static HANDLE WINAPI h_CreateFileA(LPCSTR name, DWORD access, DWORD share, LPSEC
     if (name && !(access & GENERIC_WRITE) && disp == OPEN_EXISTING) {
         const char* dir = "bg";
         const char* f = find_name(name, "interf3\\background\\");
+        if (!f) f = find_name(name, "interf3\\totalwargraph\\");       /* Battle for Europe: background of the strategic map */
         if (!f) { f = find_name(name, "dialogs\\v\\"); dir = "dlg"; }
         if (f) {
             char rel[MAX_PATH], path[MAX_PATH];
@@ -1367,7 +1381,7 @@ BOOL WINAPI DllMainCRTStartup(HINSTANCE inst, DWORD reason, LPVOID reserved)
         DisableThreadLibraryCalls(inst);
         InitializeCriticalSection(&g_log_cs);
         load_config();
-        log_line("C2WidescreenFix 1.3");
+        log_line("C2WidescreenFix 1.4");
         if (cfg_layer) install_display_layer(); else log_line("display layer: switched off (DisplayLayer=0)");
         install_d3d_hook();
         if (cfg_menu_native) install_file_hook();

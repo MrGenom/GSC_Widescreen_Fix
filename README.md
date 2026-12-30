@@ -4,7 +4,7 @@ Unofficial fan-made widescreen and triple-monitor fixes for classic GSC Game Wor
 
 | Game | Folder | Version |
 |---|---|---|
-| Cossacks II: Napoleonic Wars and Cossacks II: Battle for Europe | [C2WidescreenFix/](C2WidescreenFix/) | 1.3 |
+| Cossacks II: Napoleonic Wars and Cossacks II: Battle for Europe | [C2WidescreenFix/](C2WidescreenFix/) | 1.4 |
 | American Conquest and American Conquest: Fight Back | [ACWidescreenFix/](ACWidescreenFix/) | 1.4 |
 
 Both fixes are free. They need a legally owned copy of the game and do not contain or modify any original game file.
@@ -63,9 +63,9 @@ Install.bat -MenuFrame Off
 ## Known limitations
 
 - Developed and tested on one machine only. Single-monitor and other multi-monitor layouts should work, but have had little or no testing.
-- Cossacks II: playing the campaign, "Battle for Europe" and multiplayer was not tested. The Internet game, statistics and multiplayer room screens keep their original 4:3 look.
+- Cossacks II: playing the campaign and multiplayer was not tested. The Internet game, statistics and multiplayer room screens keep their original 4:3 look.
 - Napoleonic Wars: the redrawn main-menu frame carries the Ukrainian title of the game. With another localisation use `Install.bat -MenuFrame Off`. The Battle for Europe frame carries the English title.
-- Battle for Europe: the strategic "Battle for Europe" mode and the campaign were not tested.
+- Battle for Europe: in the strategic mode the map of Europe and the mission briefing are shown on the panorama; the statistics screen after a battle keeps its original look. The campaign was not tested.
 - Cossacks II: forced antialiasing and anisotropic filtering are off by default, because they put thin stripes on building sprites.
 - The code patches are located by byte signatures. With a different game build a patch that is not found is skipped and reported in the log file in the game folder (`C2WidescreenFix.log`, `ACWidescreenFix.log`).
 - American Conquest: the menu panoramas were made for a 16:10 centre monitor with a monitor on each side; other layouts show the middle part and were not tested. `Install.bat -ScreenArt Off` turns them off.
