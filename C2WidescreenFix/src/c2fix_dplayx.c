@@ -1381,7 +1381,7 @@ BOOL WINAPI DllMainCRTStartup(HINSTANCE inst, DWORD reason, LPVOID reserved)
         DisableThreadLibraryCalls(inst);
         InitializeCriticalSection(&g_log_cs);
         load_config();
-        log_line("C2WidescreenFix 1.4");
+        log_line("C2WidescreenFix 1.5");
         if (cfg_layer) install_display_layer(); else log_line("display layer: switched off (DisplayLayer=0)");
         install_d3d_hook();
         if (cfg_menu_native) install_file_hook();

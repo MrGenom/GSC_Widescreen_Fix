@@ -15,6 +15,8 @@ using System; using System.Runtime.InteropServices; using System.Text;
 public static class RN {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll", CharSet = CharSet.Ansi)] public static extern IntPtr LoadKeyboardLayoutA(string id, uint flags);
+  [DllImport("user32.dll")] public static extern bool PostMessageA(IntPtr h, uint msg, IntPtr wp, IntPtr lp);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr e);
@@ -103,6 +105,8 @@ foreach ($st in ($Steps -split ';')) {
   switch ($a[0]) {
     'launch' { if (Game) { Log "ABORT: the game is already running (not started by this script) - nothing was sent to it"; "done $(Get-Date -Format HH:mm:ss)" | Set-Content $done; exit 1 }
                Start-Process ("steam://rungameid/" + $a[1]); $script:Launched = $true; Log "launch $($a[1])" }
+    # lang 00000409: asks the foreground window (the game) to switch its keyboard layout, e.g. to US English
+    'lang'   { $hkl = [RN]::LoadKeyboardLayoutA($a[1], 1); $ok = [RN]::PostMessageA([RN]::GetForegroundWindow(), 0x50, [IntPtr]::Zero, $hkl); Log "lang $($a[1]): $ok" }
     'wait'   { Start-Sleep -Milliseconds ([int]([double]$a[1] * 1000)) }
     'key'    { $vk = [byte][int]$a[1]; $sc = [byte][RN]::MapVirtualKey($vk, 0); [RN]::keybd_event($vk, $sc, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [RN]::keybd_event($vk, $sc, 2, [UIntPtr]::Zero); Log "key $vk" }
     'move'   { [void][RN]::SetCursorPos([int]$a[1], [int]$a[2]); Start-Sleep -Milliseconds 150; [void][RN]::SetCursorPos([int]$a[1] + 1, [int]$a[2]); Log "move $($a[1]) $($a[2])" }

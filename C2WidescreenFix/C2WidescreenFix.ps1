@@ -1,5 +1,5 @@
 ﻿<#
-  Cossacks II: Napoleonic Wars (Steam) - Widescreen / Triple-monitor fix  v1.4
+  Cossacks II: Napoleonic Wars (Steam) - Widescreen / Triple-monitor fix  v1.5
   Інсталятор. Запускається через Install.bat / Uninstall.bat.
 
   Параметри:
@@ -368,6 +368,13 @@ function Install-MenuArt([string]$root, [int]$dw, [int]$dh, [int]$scale, [bool]$
 # --------------------------------------------- install ---------------------------------------------
 function Install-Fix([string]$root, [int]$w, [int]$h) {
     Say "Гра: $root"
+    # The game keeps player profiles and campaign progress in Save\Battle\bmdat*.sav and does not create that folder
+    # itself. Steam does not install empty folders, so in Napoleonic Wars it is missing and nothing is ever saved.
+    $saveDir = Join-Path $root 'Save\Battle'
+    if (-not (Test-Path -LiteralPath $saveDir)) {
+        [void](New-Item -ItemType Directory -Path $saveDir -Force)
+        Say "[save] створено папку Save\Battle: без неї гра не зберігає гравців і проходження"
+    }
     if (Test-GameRunning $root) { throw "Гра запущена (engine.exe заблоковано) - закрийте її і спробуйте ще раз." }
     $st = Read-State $root
 
@@ -458,13 +465,20 @@ function Install-Fix([string]$root, [int]$w, [int]$h) {
         }
         Say "[mode] ігрова роздільність ${w}x${h}"
     }
-    $st['Version'] = '1.4'
+    $st['Version'] = '1.5'
     Write-State $root $st
 }
 
 # --------------------------------------------- restore ---------------------------------------------
 function Restore-Fix([string]$root) {
     Say "Гра: $root"
+    # The game keeps player profiles and campaign progress in Save\Battle\bmdat*.sav and does not create that folder
+    # itself. Steam does not install empty folders, so in Napoleonic Wars it is missing and nothing is ever saved.
+    $saveDir = Join-Path $root 'Save\Battle'
+    if (-not (Test-Path -LiteralPath $saveDir)) {
+        [void](New-Item -ItemType Directory -Path $saveDir -Force)
+        Say "[save] створено папку Save\Battle: без неї гра не зберігає гравців і проходження"
+    }
     if (Test-GameRunning $root) { throw "Гра запущена (engine.exe заблоковано) - закрийте її і спробуйте ще раз." }
     $st = Read-State $root
     foreach ($name in $OurFiles.Keys) {

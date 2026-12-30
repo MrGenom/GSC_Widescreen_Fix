@@ -8,12 +8,12 @@ PRODUCTVERSION 1, 0, 0, 0
         {
             VALUE "CompanyName", "C2WidescreenFix"
             VALUE "FileDescription", "Cossacks II DirectPlay proxy: display layer and wide-screen fixes"
-            VALUE "FileVersion", "1.4.0.0"
+            VALUE "FileVersion", "1.5.0.0"
             VALUE "InternalName", "dplayx"
             VALUE "LegalCopyright", "MIT license"
             VALUE "OriginalFilename", "dplayx.dll"
             VALUE "ProductName", "C2WidescreenFix"
-            VALUE "ProductVersion", "1.4.0.0"
+            VALUE "ProductVersion", "1.5.0.0"
         }
     }
     BLOCK "VarFileInfo"

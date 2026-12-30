@@ -4,7 +4,7 @@ Unofficial fan-made widescreen and triple-monitor fixes for classic GSC Game Wor
 
 | Game | Folder | Version |
 |---|---|---|
-| Cossacks II: Napoleonic Wars and Cossacks II: Battle for Europe | [C2WidescreenFix/](C2WidescreenFix/) | 1.4 |
+| Cossacks II: Napoleonic Wars and Cossacks II: Battle for Europe | [C2WidescreenFix/](C2WidescreenFix/) | 1.5 |
 | American Conquest and American Conquest: Fight Back | [ACWidescreenFix/](ACWidescreenFix/) | 1.4 |
 
 Both fixes are free. They need a legally owned copy of the game and do not contain or modify any original game file.
@@ -24,6 +24,7 @@ One package serves both games: `Install.bat` installs into Napoleonic Wars, `Ins
 - On triple-wide screens the in-game panels (resources, unit panel, minimap) sit on the centre monitor.
 - Menus are shown on a panorama that fills the whole desktop, with the menu frame at the edges of the centre monitor instead of a stretched 4:3 picture.
 - The game no longer dies of address-space shortage, for example when leaving a battle. Its memory manager reserves about 940 MB of the 2 GB a 32-bit program has; the fix limits that.
+- Napoleonic Wars keeps player profiles and campaign progress again. The Steam version lacks the folder `Save\Battle` the game writes them to, so every start asked for a new player; the installer creates the folder.
 - Rendering goes through dgVoodoo2 (Direct3D 8 to Direct3D 11).
 
 ### American Conquest / Fight Back
