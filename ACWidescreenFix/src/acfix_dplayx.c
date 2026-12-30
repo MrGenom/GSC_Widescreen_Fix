@@ -85,6 +85,7 @@ static int cfg_hud_width = 0;    /* width of the centre area in game pixels, 0 =
 static int cfg_drag = 1;         /* middle-button drag scrolling */
 static int cfg_side = 1;         /* side art: 0 off, 1 menus only, 2 whenever the picture is narrower than the desktop */
 static int cfg_side_dim = 55;    /* brightness of the live side art, percent */
+static int cfg_dump = 0;         /* DumpScreens=1: menu backgrounds are written to SideArt\\dump (for making per-screen pictures) */
 static int cfg_center = 1;       /* 1 = show SideArt\\center.bmp as the main menu background */
 static char cfg_menu_hash[64];   /* extra menu-background ids (hex, space separated) the centre picture replaces */
 #define MENU_HASH_AC 0xC9485FFD           /* main menu background of American Conquest 1.46 */
@@ -99,6 +100,7 @@ static void load_config(void)
     cfg_drag       = GetPrivateProfileIntA("fix", "DragScroll", cfg_drag, ini);
     cfg_side       = GetPrivateProfileIntA("fix", "SideArt", cfg_side, ini);
     cfg_side_dim   = GetPrivateProfileIntA("fix", "SideDim", cfg_side_dim, ini);
+    cfg_dump       = GetPrivateProfileIntA("fix", "DumpScreens", cfg_dump, ini);
     cfg_center     = GetPrivateProfileIntA("fix", "CenterArt", cfg_center, ini);
     GetPrivateProfileStringA("fix", "MenuHash", "", cfg_menu_hash, sizeof(cfg_menu_hash), ini);
     if (cfg_side_dim < 0) cfg_side_dim = 0;
@@ -227,6 +229,49 @@ static const unsigned short SIG_FOG_DRAW[] = {
     0x66,0x8B,0x0C,0x45, W,W,W,W, 0x51, 0xE8,W,W,W,W, 0x83,0xC4,0x04, 0x50, 0x8B,0x55,0xF4,
     0x66,0x8B,0x04,0x55, W,W,W,W, 0x50 };
 enum { DRAW_SHIFT = 5, DRAW_A11 = 21, DRAW_A10 = 42, DRAW_A01 = 63, DRAW_A00 = 84 };
+
+/* ---- zoomed-out view (army placement in Fight Back's Battlefield mode): the map is drawn from a cache of 32x32
+   tiles, cols x rows of them (121 x 61 for a battlefield, i.e. 3872 px). The caller prepares the visible ones with
+       PrepareTiles(x, y, lx, ly)                       - cdecl, pixels of the zoomed-out map
+   On a 5760 px wide screen the view is wider than the whole map, the game centres the map and x becomes negative.
+   PrepareTiles does not expect that: its column index goes below zero and lands in the previous row of the tile
+   table, which it marks "to be rendered" and never renders; the next draw then copies a tile that does not exist and
+   the game crashes (Battlefield > Quick start). Here the area is clipped to the map before the call. It is also
+   handed over in slices of 1536 px, the widths the strip renderer was made for. */
+static const unsigned short SIG_LMODE_PREP[] = {
+    0x8B,0x4D,0xDC, 0x51, 0x8B,0x55,0xE4, 0x52, 0x8B,0x45,0xEC, 0x50, 0x8B,0x4D,0xF8, 0x51, 0xE8,W,W,W,W, 0x83,0xC4,0x10,
+    0xA1,W,W,W,W, 0xC1,0xE0,0x03, 0x99 };
+static void (__cdecl *g_prep_tiles)(int, int, int, int);
+static void __cdecl c_prep_tiles(int x, int y, int lx, int ly)
+{
+    if (x < 0) { lx += x; x = 0; }
+    if (y < 0) { ly += y; y = 0; }
+    if (lx <= 0 || ly <= 0) return;
+    for (int off = 0; off < lx; off += 1536) g_prep_tiles(x + off, y, lx - off < 1536 ? lx - off : 1536, ly);
+#ifdef LMODE_DEBUG
+    {   /* Fight Back 1.46 addresses - analysis only */
+        static int lines;
+        int mapx = *(int*)0xC0F5A8, mapy = *(int*)0xC0F5AC, slx = *(int*)0x112B528, sly = *(int*)0x112B52C, cols = *(int*)0x2A03970, rows = *(int*)0x2A0396C;
+        DWORD* arr = *(DWORD**)0x2A07990;
+        int c0 = mapx * 8 / 32 - 1, c1 = (mapx + slx) * 8 / 32 + 1, r0 = mapy * 4 / 32 - 1, r1 = (mapy + sly) * 4 / 32 + 1, ones = 0, fc = -1, fr = -1, small = 0;
+        if (c0 < 0) c0 = 0;
+        if (r0 < 0) r0 = 0;
+        if (c1 >= cols) c1 = cols - 1;
+        if (r1 >= rows) r1 = rows - 1;
+        for (int r = r0; r <= r1; r++) for (int c = c0; c <= c1; c++) { DWORD v = arr[r * cols + c]; if (v == 1) { if (!ones) { fc = c; fr = r; } ones++; } else if (v && v < 0x10000) small++; }
+        if (lines < 12) { lines++; char b[240]; wsprintfA(b, "lmode: prep x=%d y=%d lx=%d ly=%d | mapx=%d mapy=%d smaplx=%d smaply=%d cols=%d rows=%d | draw c%d..%d r%d..%d | unrendered %d (first c%d r%d) odd %d", x, y, lx, ly, mapx, mapy, slx, sly, cols, rows, c0, c1, r0, r1, ones, fc, fr, small); log_line(b); }
+    }
+#endif
+}
+static const char* apply_tilecache_patch(void)
+{
+    BYTE* at = find_unique(SIG_LMODE_PREP, sizeof(SIG_LMODE_PREP) / sizeof(SIG_LMODE_PREP[0]));
+    if (!at) return "zoomed-out view patch: code signature not found - not applied";
+    BYTE* call = at + 16;
+    g_prep_tiles = (void (__cdecl *)(int, int, int, int))(call + 5 + *(int*)(call + 1));
+    if (!put_call(call, c_prep_tiles, 5)) return "zoomed-out view patch: could not write - not applied";
+    return "zoomed-out view patch: applied (tiles prepared in slices of 1536 px)";
+}
 
 static const char* apply_fog_patch(void)
 {
@@ -483,6 +528,7 @@ static void frame_tick(void)
 typedef struct {
     HWND hwnd;
     HBITMAP custom; int cw, ch;        /* user image, if any */
+    HBITMAP painted;                   /* the image the window shows now */
     HBITMAP dib; DWORD* px; int w, h;  /* live art, w x h pixels */
     int x, y, ww, wh, shown;
 } SIDE;
@@ -536,7 +582,7 @@ static void side_paint(SIDE* s, HDC dc)
         if (s->cw * rc.bottom > s->ch * rc.right) { sw = s->ch * rc.right / rc.bottom; if (s == &g_side[0]) sx = s->cw - sw; }
         else { sh = s->cw * rc.bottom / rc.right; sy = (s->ch - sh) / 2; }
         HGDIOBJ old = SelectObject(mem, s->custom);
-        StretchBlt(dc, 0, 0, rc.right, rc.bottom, mem, sx, sy, sw, sh, SRCCOPY);
+        if (StretchBlt(dc, 0, 0, rc.right, rc.bottom, mem, sx, sy, sw, sh, SRCCOPY)) s->painted = s->custom;
         SelectObject(mem, old);
     } else if (s->dib) {
         HGDIOBJ old = SelectObject(mem, s->dib);
@@ -826,6 +872,13 @@ static void build_same(const DWORD* pal)
 }
 
 static BYTE g_mask[MENU_W * MENU_H];     /* 1 = drawn on top of the background */
+/* A screen with its own picture: the reference (background + panels, as the game painted them before its first
+   text) is frozen shortly after the screen appears, so that whatever the game changes later - selections, pressed
+   buttons - is laid over the picture. Things the game paints before its first text and that depend on the state
+   of the game (map previews, the selected row of a list) would end up inside that reference; the areas listed in
+   SideArt\<ID>_rects.txt ("x,y,w,h" per line, menu pixels) therefore always show the game's own frame. */
+static RECT g_live[8]; static int g_lives;
+static int g_frozen; static DWORD g_ref_tick;
 
 /* mask = where the frame differs from the background, minus long hairlines (panel pieces the game paints after
    the first text leave 1-2 px wide straight edges; text never has such long straight runs). Returns the bounding box. */
@@ -860,6 +913,8 @@ static int build_mask(int* bx0, int* by0, int* bx1, int* by1)
             run = 0;
         }
     }
+    for (int i = 0; i < g_lives; i++)
+        for (int y = g_live[i].top; y < g_live[i].bottom; y++) memset(g_mask + y * MENU_W + g_live[i].left, 1, g_live[i].right - g_live[i].left);
     int x0 = MENU_W, y0 = MENU_H, x1 = -1, y1 = -1;
     for (int y = 0; y < MENU_H; y++) {
         const BYTE* m = g_mask + y * MENU_W;
@@ -907,12 +962,16 @@ static void ctr_compose(const RECT* r, const DWORD* pal)
 }
 
 /* returns 1 while the centre window should be shown */
+static HBITMAP g_def_center;
+static DWORD g_set_hash; static int g_set_valid;        /* the screen whose pictures are loaded */
 static int ctr_update(int win_x, int win_y, int win_w, int win_h, int bar, int view_w, int* out_cw)
 {
     if (!g_ctr.ok || *g_RealLx != MENU_W || *g_RealLy != MENU_H) return 0;
     int known = 0;
     for (int i = 0; i < g_menu_hashes; i++) if (g_menu_hash[i] == g_ref_hash) known = 1;
-    if (!known || !g_ref_src) return 0;
+    if (g_ctr.src && g_ctr.src != g_def_center) known = 1;         /* this screen has its own picture */
+    else if (g_set_valid && g_set_hash != g_ref_hash) known = 0;   /* the next screen is not presented yet */
+    if (!known || !g_ref_src || !g_ctr.src) return 0;
     int cw = g_ctr.sw * win_h / g_ctr.sh;                 /* picture at window height, aspect kept */
     if (cw > win_w) cw = win_w;
     cw &= ~1;
@@ -922,8 +981,15 @@ static int ctr_update(int win_x, int win_y, int win_w, int win_h, int bar, int v
     *out_cw = cw;
 
     LONG fs = g_front_seq, rs = g_ref_seq;
-    int full = 0;
-    if (rs != g_ctr.seen_ref) { full = 1; g_ctr.pal_max = 0; }
+    int full = 0, own = g_ctr.src != g_def_center;
+    if (rs != g_ctr.seen_ref) {
+        g_ctr.pal_max = 0;
+        /* a screen with its own picture keeps its frozen reference, also while the background of the next screen
+           is already drawn but that screen is not presented yet */
+        if (own && (g_frozen || g_set_hash != g_ref_hash)) g_ctr.seen_ref = rs;
+        else { full = 1; g_ref_tick = GetTickCount(); }
+    }
+    if (own && !g_frozen && !full && g_set_hash == g_ref_hash && GetTickCount() - g_ref_tick >= 400) g_frozen = 1;
     if (fs != g_ctr.seen_front || full) {
         buf_lock();
         if (full) memcpy(g_refc, g_ref, sizeof(g_refc));
@@ -1029,6 +1095,99 @@ static void ctr_init_hashes(void)
     }
 }
 
+/* ---- pictures per menu screen.  Every menu screen has its own background picture, known here by its id (the hash
+   the log shows). SideArt\<ID>_center.bmp / <ID>_left.bmp / <ID>_right.bmp, when present, are shown for that screen;
+   screens without them get center.bmp (main menu only) and left.bmp / right.bmp as before. */
+static int g_def_cw, g_def_ch;
+static HBITMAP g_def_side[2]; static int g_def_sw[2], g_def_sh[2];
+static HBITMAP g_set_center, g_set_side[2];
+
+static void rects_load(DWORD hash)
+{
+    char rel[64], path[MAX_PATH], buf[512]; DWORD got = 0;
+    g_lives = 0;
+    wsprintfA(rel, "SideArt\\%08X_rects.txt", (unsigned)hash);
+    if (!game_path(path, rel)) return;
+    HANDLE f = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (f == INVALID_HANDLE_VALUE) return;
+    if (!ReadFile(f, buf, sizeof(buf) - 1, &got, NULL)) got = 0;
+    CloseHandle(f);
+    buf[got] = 0;
+    int v[4], n = 0, cur = -1;
+    for (DWORD i = 0; i <= got; i++) {
+        char c = buf[i];
+        if (c >= '0' && c <= '9') { cur = (cur < 0 ? 0 : cur) * 10 + (c - '0'); if (cur > 4096) cur = 4096; continue; }
+        if (cur < 0) continue;
+        v[n++] = cur; cur = -1;
+        if (n < 4) continue;
+        n = 0;
+        RECT r = { v[0], v[1], v[0] + v[2], v[1] + v[3] };
+        if (r.right > MENU_W) r.right = MENU_W;
+        if (r.bottom > MENU_H) r.bottom = MENU_H;
+        if (r.left < r.right && r.top < r.bottom && g_lives < 8) g_live[g_lives++] = r;
+    }
+}
+
+static void art_select(DWORD hash)
+{
+    if (g_set_valid && hash == g_set_hash) return;
+    g_set_valid = 1; g_set_hash = hash;
+    char name[64]; int w = 0, h = 0;
+    HBITMAP old_c = g_set_center, old_s[2] = { g_set_side[0], g_set_side[1] };
+    wsprintfA(name, "SideArt\\%08X_center.bmp", (unsigned)hash);
+    g_set_center = load_image(name, &w, &h);
+    if (g_set_center) { g_ctr.src = g_set_center; g_ctr.sw = w; g_ctr.sh = h; }
+    else { g_ctr.src = g_def_center; g_ctr.sw = g_def_cw; g_ctr.sh = g_def_ch; }
+    g_ctr.w = 0;                                                /* the scaled copy is rebuilt */
+    g_frozen = 0;
+    if (g_set_center) rects_load(hash); else g_lives = 0;
+    for (int i = 0; i < 2; i++) {
+        wsprintfA(name, "SideArt\\%08X_%s.bmp", (unsigned)hash, i ? "right" : "left");
+        g_set_side[i] = g_set_center ? load_image(name, &w, &h) : NULL;
+        if (g_set_side[i]) { g_side[i].custom = g_set_side[i]; g_side[i].cw = w; g_side[i].ch = h; }
+        else { g_side[i].custom = g_def_side[i]; g_side[i].cw = g_def_sw[i]; g_side[i].ch = g_def_sh[i]; }
+        g_side[i].painted = NULL;
+        if (g_side[i].hwnd) InvalidateRect(g_side[i].hwnd, NULL, FALSE);
+        if (old_s[i]) DeleteObject(old_s[i]);
+    }
+    if (old_c) DeleteObject(old_c);
+    { static int lines; if (lines < 40) { lines++; char b[96]; wsprintfA(b, "pictures: screen %08X centre %d left %d right %d live areas %d", (unsigned)hash, g_set_center != NULL, g_set_side[0] != NULL, g_set_side[1] != NULL, g_lives); log_line(b); } }
+}
+
+/* DumpScreens=1: every menu background, as it is right before the game writes its texts on it, goes to
+   SideArt\dump\<ID>.bmp - the source material for per-screen pictures */
+static void dump_screen(void)
+{
+    static LONG seen = -1, done = -1; static DWORD since;
+    LONG seq = g_ref_seq;
+    if (seq != seen) { seen = seq; since = GetTickCount(); return; }
+    if (seq == done || GetTickCount() - since < 1200 || !g_ref_src) return;
+    done = seq;
+    char rel[64], path[MAX_PATH];
+    if (!game_path(path, "SideArt\\dump")) return;
+    CreateDirectoryA(path, NULL);
+    wsprintfA(rel, "SideArt\\dump\\%08X.bmp", (unsigned)g_ref_hash);
+    if (!game_path(path, rel)) return;
+    static BYTE row[MENU_W * 3];
+    DWORD pal[256];
+    for (int i = 0; i < 256; i++) { BYTE r = 0, g = 0, b = 0; g_GetPalColor((BYTE)i, &r, &g, &b); pal[i] = (r << 16) | (g << 8) | b; }
+    HANDLE f = CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (f == INVALID_HANDLE_VALUE) return;
+    BITMAPFILEHEADER fh; BITMAPINFOHEADER ih; DWORD wr;
+    memset(&fh, 0, sizeof(fh)); memset(&ih, 0, sizeof(ih));
+    fh.bfType = 0x4D42; fh.bfOffBits = sizeof(fh) + sizeof(ih); fh.bfSize = fh.bfOffBits + MENU_W * MENU_H * 3;
+    ih.biSize = sizeof(ih); ih.biWidth = MENU_W; ih.biHeight = -MENU_H; ih.biPlanes = 1; ih.biBitCount = 24;
+    WriteFile(f, &fh, sizeof(fh), &wr, NULL); WriteFile(f, &ih, sizeof(ih), &wr, NULL);
+    buf_lock();
+    for (int y = 0; y < MENU_H; y++) {
+        const BYTE* s = g_ref + y * MENU_W;
+        for (int x = 0; x < MENU_W; x++) { DWORD c = pal[s[x]]; row[x * 3] = (BYTE)c; row[x * 3 + 1] = (BYTE)(c >> 8); row[x * 3 + 2] = (BYTE)(c >> 16); }
+        WriteFile(f, row, sizeof(row), &wr, NULL);
+    }
+    buf_unlock();
+    CloseHandle(f);
+}
+
 static void side_update(void)
 {
     if (!g_game_wnd || !IsWindow(g_game_wnd)) {
@@ -1056,7 +1215,19 @@ static void side_update(void)
     /* the id of every new menu background goes to the log: it is what MenuHash in the ini expects */
     if (g_ctr.ok) {
         static LONG seen = -1; static int lines;
-        if (g_ref_seq != seen && lines < 12) { seen = g_ref_seq; lines++; char b[80]; wsprintfA(b, "centre picture: menu background id %08X", (unsigned)g_ref_hash); log_line(b); }
+        if (g_ref_seq != seen && lines < 60) { seen = g_ref_seq; lines++; char b[80]; wsprintfA(b, "centre picture: menu background id %08X", (unsigned)g_ref_hash); log_line(b); }
+    }
+    if (g_ctr.ok && menu) {
+        /* The game draws the background of the next screen and may then be busy for seconds before it presents the
+           first frame of that screen. The pictures change only together with that frame, not before it. */
+        static DWORD pend_hash; static LONG pend_front; static int pending;
+        DWORD h = g_ref_hash;
+        if (!g_set_valid) art_select(h);
+        else if (h != g_set_hash) {
+            if (!pending || pend_hash != h) { pending = 1; pend_hash = h; pend_front = g_front_seq; }
+            else if (g_front_seq != pend_front) { pending = 0; art_select(h); }
+        } else pending = 0;
+        if (cfg_dump) dump_screen();
     }
     int cw = 0, center = 0;
     if (menu && bar >= 48) center = ctr_update(org.x, org.y, win_w, win_h, bar, view_w, &cw);
@@ -1089,6 +1260,14 @@ static void side_update(void)
             InvalidateRect(s->hwnd, NULL, FALSE);
             s->shown = 1;
         }
+        /* These windows are WS_EX_TRANSPARENT, and such a window gets its WM_PAINT only after everything under it is
+           painted - which may be never while the game window keeps an update region. So the paint is forced here,
+           and repeated until the window really shows the current picture. */
+        if (s->custom && s->painted != s->custom) {
+            static DWORD last[2]; DWORD now = GetTickCount();
+            if (now - last[i] >= 100) { last[i] = now; InvalidateRect(s->hwnd, NULL, FALSE); }
+        }
+        UpdateWindow(s->hwnd);
     }
 }
 
@@ -1108,10 +1287,11 @@ static DWORD WINAPI side_thread(LPVOID unused)
     g_side[0].hwnd = made[0]; g_side[1].hwnd = made[1]; g_ctr.hwnd = g_ctr_hwnd = made[2];
     g_ctr.fade = 256;
     load_custom_art();
+    for (int i = 0; i < 2; i++) { g_def_side[i] = g_side[i].custom; g_def_sw[i] = g_side[i].cw; g_def_sh[i] = g_side[i].ch; }
     if (g_side[0].custom || g_side[1].custom) log_line("side art: using pictures from SideArt");
     if (g_ctr.ok) {
-        g_ctr.src = load_image("SideArt\\center.bmp", &g_ctr.sw, &g_ctr.sh);
-        if (!g_ctr.src) { g_ctr.ok = 0; log_line("centre picture: SideArt\\center.bmp could not be loaded"); }
+        g_ctr.src = g_def_center = load_image("SideArt\\center.bmp", &g_ctr.sw, &g_ctr.sh);
+        g_def_cw = g_ctr.sw; g_def_ch = g_ctr.sh;
     }
     for (;;) {
         MSG msg;
@@ -1136,8 +1316,9 @@ static void apply_patches(void)
     g_text_from = base + sec->VirtualAddress;
     g_text_to = g_text_from + sec->Misc.VirtualSize;
 
-    log_line("ACWidescreenFix 1.3");
+    log_line("ACWidescreenFix 1.4");
     log_line(apply_fog_patch());
+    log_line(apply_tilecache_patch());
 
     g_RealLx = (int*)GetProcAddress(exe, "?RealLx@@3HA");
     g_RealLy = (int*)GetProcAddress(exe, "?RealLy@@3HA");
@@ -1151,7 +1332,7 @@ static void apply_patches(void)
 
     if (!g_ScreenPtr || !g_SCRSizeX || !g_GetPalColor) { log_line("side art: frame buffer is not exported by this exe - not available"); return; }
     char art[MAX_PATH];
-    int want_center = cfg_center && game_path(art, "SideArt\\center.bmp") && GetFileAttributesA(art) != INVALID_FILE_ATTRIBUTES;
+    int want_center = cfg_center || cfg_dump; (void)art;      /* per-screen pictures work without center.bmp */
     if (want_center) {
         ctr_init_hashes();
         if (hook_entry("?Draw@SQPicture@@QAEXHH@Z", c_pic_draw, 1) && hook_entry("?FlipPages@@YAXXZ", c_flip, 0) && hook_entry("?ShowString@@YAXHHPBDPAVRLCFont@@@Z", c_text_draw, 0)) g_ctr.ok = 1;

@@ -8,12 +8,12 @@ PRODUCTVERSION 1, 3, 0, 0
         {
             VALUE "CompanyName", "ACWidescreenFix"
             VALUE "FileDescription", "American Conquest DirectPlay proxy: cnc-ddraw redirect, wide-screen fog and HUD fixes"
-            VALUE "FileVersion", "1.3.0.0"
+            VALUE "FileVersion", "1.4.0.0"
             VALUE "InternalName", "dplayx"
             VALUE "LegalCopyright", "MIT license; based on the cnc-ddraw proxy (c) FunkyFr3sh"
             VALUE "OriginalFilename", "dplayx.dll"
             VALUE "ProductName", "ACWidescreenFix"
-            VALUE "ProductVersion", "1.3.0.0"
+            VALUE "ProductVersion", "1.4.0.0"
         }
     }
     BLOCK "VarFileInfo"

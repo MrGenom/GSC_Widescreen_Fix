@@ -21,6 +21,13 @@
 - Rights: the original artwork belongs to GSC Game World. These files are derivative fan material. They are not covered by the MIT licence of this repository, are shared free of charge, and will be removed at the request of the rights holder.
 - The intermediate files that contain edited copies of original game images are deliberately not part of this repository.
 
+## Menu artwork of the American Conquest fix
+
+- Files: `ACWidescreenFix/art/ac/` (American Conquest), `ACWidescreenFix/art/fb/` (Fight Back), `ACWidescreenFix/art/common/` (screens both games share): `<screen id>_center.jpg`, `_left.jpg`, `_right.jpg`.
+- Origin: generated with an AI image model (Google Gemini) after the menu screens of American Conquest and American Conquest: Fight Back. The prompts are in `ACWidescreenFix/dev/genscreens.mjs`.
+- Rights: the original artwork belongs to GSC Game World. These files are derivative fan material. They are not covered by the MIT licence of this repository, are shared free of charge, and will be removed at the request of the rights holder.
+- No picture of the games is shipped: the fix takes the menu background it compares frames with from the running game. The screen dumps and intermediate files the pictures were made from are deliberately not part of this repository.
+
 ## The games
 
 Cossacks II: Napoleonic Wars, Cossacks II: Battle for Europe, American Conquest and American Conquest: Fight Back, their code, artwork and trademarks belong to GSC Game World. This repository contains no files of the games. The fixes patch the running game in memory for interoperability with modern displays; they do not remove or bypass copy protection.

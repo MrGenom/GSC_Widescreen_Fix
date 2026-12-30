@@ -5,11 +5,11 @@ Unofficial fan-made widescreen and triple-monitor fixes for classic GSC Game Wor
 | Game | Folder | Version |
 |---|---|---|
 | Cossacks II: Napoleonic Wars and Cossacks II: Battle for Europe | [C2WidescreenFix/](C2WidescreenFix/) | 1.3 |
-| American Conquest and American Conquest: Fight Back | [ACWidescreenFix/](ACWidescreenFix/) | 1.3 |
+| American Conquest and American Conquest: Fight Back | [ACWidescreenFix/](ACWidescreenFix/) | 1.4 |
 
 Both fixes are free. They need a legally owned copy of the game and do not contain or modify any original game file.
 
-> **Disclaimer.** This is an unofficial fan project. It is not affiliated with, endorsed by or supported by GSC Game World. The menu paintings and menu frames of the Cossacks II fix (`C2WidescreenFix/art/`, `C2WidescreenFix/art_bfe/`) were generated with an AI image model (Google Gemini) after the game's original artwork, the rights to which belong to GSC Game World. They are shared free of charge as fan material and will be removed at the request of the rights holder. "Cossacks", "Cossacks II: Napoleonic Wars", "Cossacks II: Battle for Europe" and "American Conquest" are trademarks of GSC Game World.
+> **Disclaimer.** This is an unofficial fan project. It is not affiliated with, endorsed by or supported by GSC Game World. The menu paintings and menu frames of the Cossacks II fix (`C2WidescreenFix/art/`, `C2WidescreenFix/art_bfe/`) and the menu panoramas of the American Conquest fix (`ACWidescreenFix/art/`) were generated with an AI image model (Google Gemini) after the game's original artwork, the rights to which belong to GSC Game World. They are shared free of charge as fan material and will be removed at the request of the rights holder. "Cossacks", "Cossacks II: Napoleonic Wars", "Cossacks II: Battle for Europe" and "American Conquest" are trademarks of GSC Game World.
 
 *Українською: [нижче](#українською).*
 
@@ -31,7 +31,8 @@ One package serves both games: `Install.bat` installs into Napoleonic Wars, `Ins
 - Battles at the native desktop resolution, including widths above 4096 px, where the original draws the fog of war in stripes.
 - In-game panels on the centre monitor on triple-wide screens.
 - Map scrolling by dragging with the middle mouse button.
-- Menus keep their proportions; the sides are filled with a blurred continuation or with your own pictures.
+- Every menu screen is shown on its own panorama that fills the whole desktop: the screen itself, redrawn at high resolution, stays in the middle, and its painted scene continues to both sides. Texts, lists, buttons and map previews are still drawn by the game and laid over the picture. Screens without a panorama keep their proportions with a blurred continuation or your own pictures at the sides.
+- Fight Back no longer crashes on "Quick start" in Single Player Battles when the screen is wider than the battle map.
 - Rendering goes through cnc-ddraw instead of the old DirectDraw path, with an optional sharpening shader.
 - Optional start without the administrator prompt.
 
@@ -67,6 +68,7 @@ Install.bat -MenuFrame Off
 - Battle for Europe: the strategic "Battle for Europe" mode and the campaign were not tested.
 - Cossacks II: forced antialiasing and anisotropic filtering are off by default, because they put thin stripes on building sprites.
 - The code patches are located by byte signatures. With a different game build a patch that is not found is skipped and reported in the log file in the game folder (`C2WidescreenFix.log`, `ACWidescreenFix.log`).
+- American Conquest: the menu panoramas were made for a 16:10 centre monitor with a monitor on each side; other layouts show the middle part and were not tested. `Install.bat -ScreenArt Off` turns them off.
 - Antivirus software may warn about `dplayx.dll`. It is an unsigned library; its full source is in `src/` of each fix.
 
 ## How it works
@@ -104,7 +106,7 @@ Everything is provided "as is", without warranty of any kind. Use it at your own
 
 Виправлення безкоштовні, потребують ліцензійної копії гри, не містять і не змінюють оригінальних файлів гри.
 
-> **Застереження.** Це неофіційна фанатська робота. Вона не пов'язана з GSC Game World і не схвалена нею. Картини та рамки меню для «Козаків II» (`C2WidescreenFix/art/`, `C2WidescreenFix/art_bfe/`) згенеровано нейромережею (Google Gemini) за мотивами оригінальної графіки гри, права на яку належать GSC Game World. Вони поширюються безкоштовно як фанатський матеріал і будуть прибрані на вимогу правовласника.
+> **Застереження.** Це неофіційна фанатська робота. Вона не пов'язана з GSC Game World і не схвалена нею. Картини та рамки меню для «Козаків II» (`C2WidescreenFix/art/`, `C2WidescreenFix/art_bfe/`) і панорами меню для American Conquest (`ACWidescreenFix/art/`) згенеровано нейромережею (Google Gemini) за мотивами оригінальної графіки гри, права на яку належать GSC Game World. Вони поширюються безкоштовно як фанатський матеріал і будуть прибрані на вимогу правовласника.
 
 Встановлення: скопіюйте папку потрібного виправлення будь-куди, закрийте гру, запустіть `Install.bat`, далі запускайте гру зі Steam як звичайно. `Uninstall.bat` усе прибирає.
 

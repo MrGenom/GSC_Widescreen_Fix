@@ -1,5 +1,5 @@
 ﻿<#
-  American Conquest / American Conquest: Fight Back (Steam) - Widescreen / Triple-monitor fix  v1.3
+  American Conquest / American Conquest: Fight Back (Steam) - Widescreen / Triple-monitor fix  v1.4
   Інсталятор. Запускається через Install.bat / Uninstall.bat.
 
   Параметри:
@@ -19,6 +19,7 @@
     -SideArt Menu|Always|Off  заповнення чорних полів обабіч картинки: лише в меню (за замовч.), завжди, ніколи
     -SideDim <0..100>   яскравість цього заповнення у відсотках, за замовч. 55
     -CenterArt On|Off   власний фон головного меню з SideArt\center.png (.jpg) на центральному моніторі, за замовч. On
+    -ScreenArt On|Off   панорами з пакета для екранів меню (головне меню, кампанії, місії, випадкова карта тощо), за замовч. On
     -Game AC|FB|Both    яку гру патчити, якщо фікс лежить не в папці гри (за замовч. Auto)
     -GamePath <dir>     папка гри (де лежить DMCR.EXE), якщо не знайдено автоматично
     -NoAdmin            запускати гру без прав адміністратора (без запиту UAC)
@@ -42,6 +43,7 @@ param(
     [ValidateSet('Menu', 'Always', 'Off')][string]$SideArt = 'Menu',
     [int]$SideDim = 55,
     [ValidateSet('On', 'Off')][string]$CenterArt = 'On',
+    [ValidateSet('On', 'Off')][string]$ScreenArt = 'On',
     [switch]$NoAdmin,
     [switch]$Restore
 )
@@ -261,6 +263,45 @@ function Convert-SideArt([string]$root) {
 }
 
 # --------------------------------------------- install ---------------------------------------------
+# Pictures for the individual menu screens: art\<ac|fb>\ and art\common\ of the package hold, per screen,
+# <ID>_center.jpg, <ID>_left.jpg, <ID>_right.jpg (the panorama cut for a 16:10 centre and the two bars beside it) and,
+# for some screens, <ID>_rects.txt (areas that always show the game's own frame, e.g. map previews). dplayx.dll reads
+# the pictures as BMP from <game>\SideArt. No picture of the game itself is shipped: the fix takes the background it
+# compares frames with from the running game.
+# A user picture SideArt\center.* keeps the main menu for itself. Returns the number of screens installed.
+function Install-ScreenArt([string]$root, [bool]$on) {
+    $dir = Join-Path $root 'SideArt'
+    # "_ref.bmp" is what early builds of 1.4 installed
+    if (Test-Path -LiteralPath $dir) { Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '^[0-9A-Fa-f]{8}_((center|left|right|ref)\.bmp|rects\.txt)$' } | Remove-Item -Force }
+    if (-not $on) { return 0 }
+    $key = if (Test-Path -LiteralPath (Join-Path $root 'ScenarioEditor.exe')) { 'fb' } else { 'ac' }
+    $mainId = @{ ac = 'C9485FFD'; fb = '05DF8217' }[$key]
+    $src = @(foreach ($d in @($key, 'common')) { $p = Join-Path $PSScriptRoot "art\$d"; if (Test-Path -LiteralPath $p) { Get-ChildItem -LiteralPath $p -File | Where-Object { $_.Name -match '^[0-9A-Fa-f]{8}_(center|left|right)\.(jpg|png)$' } } })
+    $rects = @(foreach ($d in @($key, 'common')) { $p = Join-Path $PSScriptRoot "art\$d"; if (Test-Path -LiteralPath $p) { Get-ChildItem -LiteralPath $p -File | Where-Object { $_.Name -match '^[0-9A-Fa-f]{8}_rects\.txt$' } } })
+    if (-not $src.Count) { return 0 }
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
+    $userCenter = @('png', 'jpg', 'jpeg' | ForEach-Object { Join-Path $dir "center.$_" } | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0
+    $userSides = @('wide', 'left', 'right' | ForEach-Object { $n = $_; 'png', 'jpg', 'jpeg' | ForEach-Object { Join-Path $dir "$n.$_" } } | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0
+    Add-Type -AssemblyName System.Drawing
+    $ids = @{}
+    foreach ($f in $src) {
+        $id = $f.BaseName.Substring(0, 8).ToUpper()
+        if ($userCenter -and $id -eq $mainId) { continue }
+        $img = [Drawing.Image]::FromFile($f.FullName)
+        try {
+            $bmp = New-Object Drawing.Bitmap $img.Width, $img.Height, ([Drawing.Imaging.PixelFormat]::Format24bppRgb)
+            $g = [Drawing.Graphics]::FromImage($bmp); $g.DrawImage($img, 0, 0, $img.Width, $img.Height); $g.Dispose()
+            $out = Join-Path $dir ($id + $f.BaseName.Substring(8).ToLower() + '.bmp')
+            $bmp.Save($out, [Drawing.Imaging.ImageFormat]::Bmp); $bmp.Dispose()
+            # the bars of the main menu also serve the screens that have no pictures of their own
+            if (-not $userSides -and $id -eq $mainId -and $f.BaseName -match '_(left|right)$') { Copy-Item -LiteralPath $out -Destination (Join-Path $dir ($Matches[1] + '.bmp')) -Force; $script:DefaultBars = $true }
+        } finally { $img.Dispose() }
+        $ids[$id] = 1
+    }
+    foreach ($f in $rects) { $id = $f.BaseName.Substring(0, 8).ToUpper(); if ($ids.ContainsKey($id)) { Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $dir ($id + '_rects.txt')) -Force } }
+    return $ids.Count
+}
+
 function Install-Fix([string]$root, [int]$w, [int]$h) {
     Say ""
     Say "Гра: $root"
@@ -298,6 +339,10 @@ function Install-Fix([string]$root, [int]$w, [int]$h) {
         '; 1 = SideArt\center.bmp replaces the main menu background', "CenterArt=$(if ($CenterArt -eq 'On') { 1 } else { 0 })")
     [IO.File]::WriteAllLines((Join-Path $root $FixIniName), [string[]]$fixIni, [Text.Encoding]::ASCII)
     if (Convert-SideArt $root) { $st['ArtBmp'] = '1' }
+    $script:DefaultBars = $false
+    $nScreens = Install-ScreenArt $root ($ScreenArt -eq 'On' -and $CenterArt -eq 'On')
+    if ($script:DefaultBars) { $st['ArtBmp'] = '1' }
+    if ($nScreens) { $st['ScreenArt'] = '1'; Say "[art] панорами для екранів меню: $nScreens" }
     Say ("[fix] панелі: {0}; перетягування карти середньою кнопкою: {1}; бокові поля: {2}" -f $(if ($Hud -eq 'Center') { 'центральний монітор' } else { 'краї екрана' }), $DragScroll.ToLower(), $SideArt.ToLower())
 
     # 2. shaders
@@ -353,7 +398,7 @@ function Install-Fix([string]$root, [int]$w, [int]$h) {
     if ($NoAdmin) { Set-NoAdminLayer $root $true; $st['NoAdmin'] = '1' }
     elseif ($st['NoAdmin'] -eq '1') { Set-NoAdminLayer $root $false; $st.Remove('NoAdmin') }
 
-    $st['Version'] = '1.3'
+    $st['Version'] = '1.4'
     Write-State $root $st
 }
 
@@ -382,6 +427,7 @@ function Restore-Fix([string]$root) {
     if (Test-Path -LiteralPath $artDir) {
         $gone = @('README.txt')
         if ($st['ArtBmp'] -eq '1') { $gone += 'left.bmp', 'right.bmp', 'center.bmp' }
+        Get-ChildItem -LiteralPath $artDir -File | Where-Object { $_.Name -match '^[0-9A-Fa-f]{8}_((center|left|right|ref)\.bmp|rects\.txt)$' } | Remove-Item -Force
         foreach ($n in $gone) { $f = Join-Path $artDir $n; if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } }
         if (-not (Get-ChildItem -LiteralPath $artDir -Force)) { Remove-Item -LiteralPath $artDir -Force }
         else { Say "[art] папку SideArt з вашими картинками залишено" }
